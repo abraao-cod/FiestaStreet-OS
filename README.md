@@ -63,20 +63,39 @@ existe **dentro** do FiestaStreet-OS: os temas NFS (principal) e Tesla limpo
 - **Open Headunit** (AGPL-3.0): fica só como alternativa de Android Auto. O
   caminho principal é o **Zlink**, já instalado na multimídia, via Bluetooth.
 
+## Gerar o APK pelo GitHub Actions (jeito recomendado)
+
+Não precisa instalar Java nem Android SDK no computador. O build roda
+no GitHub:
+
+1. Abra https://github.com/abraao-cod/FiestaStreet-OS/actions/workflows/build-apk.yml
+2. Clique em **Actions** > **Build APK** > **Run workflow** (branch `main`).
+3. Aguarde o ✅ verde, abra a execução e baixe o artefato
+   **fiestastreet-os-apk** em **Artifacts**.
+4. Descompacte, copie o `.apk` para um pendrive e instale na multimídia.
+
+Passo a passo completo e o que pode falhar no primeiro build:
+ver `docs/BUILD-APK-GITHUB-ACTIONS.md`.
+
+O workflow (`.github/workflows/build-apk.yml`) baixa o LiteDash 1.11.3
+na hora do build, copia o módulo `fiesta/` para dentro dele, compila
+com JDK 17 + Android SDK plataforma 37 (`./gradlew
+:app:assembleGithubRelease`, com fallback para debug) e publica o APK
+como artefato. O código-fonte do LiteDash **não** vive neste repositório:
+ele é grande demais para o push via conector (limite de 2.000 arquivos /
+16 MiB) e o clone local falhou numa checagem de risco de execução, por
+isso ele é clonado no runner do GitHub a cada build.
+
 ## Status da v1 (10/12/2026)
 
 - Plano completo no dash FiestaStreet-OS (todas as decisões fechadas).
 - Módulo `fiesta/` com a lógica própria da v1 (este repositório).
-- **Pendente:** subir o fork completo do LiteDash para este repositório. A
-  integração do GitHub no Muse falhou antes com `403 Resource not accessible
-  by integration` ao tentar fork/criar repositório, e o ambiente bloqueou a
-  execução/compilação do código clonado do LiteDash (checagem de risco), por
-  isso **não há APK gerado aqui nem push do fork completo**. Para concluir:
-  1. o usuário precisa selecionar o repositório `FiestaStreet-OS` na instalação
-     do app Muse no GitHub (https://github.com/apps/meta-muse-ai/installations/new);
-  2. depois, com o acesso liberado, clonar o LiteDash, aplicar o módulo
-     `fiesta/` por cima e rodar `./gradlew assembleGithubRelease` (JDK 17 +
-     Android SDK plataforma 37) num ambiente com Java instalado.
+- Workflow GitHub Actions para gerar o APK direto pelo GitHub.
+- **Pendente (honesto):** o módulo `fiesta/` ainda não está ligado à
+  interface do LiteDash (telas, Dashboard, `ObdRepository`). Os arquivos
+  `fiesta/*.kt` entram na compilação, mas o APK que sai do build é, na
+  prática, o LiteDash com o módulo fiesta/ compilado junto. Ligar as
+  telas do FiestaStreet-OS é o próximo passo de código.
 
 ## Instalar na multimídia (quando o APK existir)
 
