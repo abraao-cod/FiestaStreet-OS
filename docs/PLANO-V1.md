@@ -63,7 +63,7 @@ O LiteDash 1.11.3 já tem quase tudo; a v1 é configuração + o módulo `fiesta
 | --- | --- | --- |
 | Launcher leve, Android 6+ | `app/`, `feature/dashboard/` | Tema Tesla/NFS, layout 1024×600 com temperatura em destaque |
 | OBD2 ELM327 Bluetooth | `feature/obd/` (`Elm327.kt`, `Links.kt`, `Pids.kt`, `ObdRepository.kt`) | Alerta 110 °C (visual+som+voz), `FiestaConfig` |
-| Códigos de falha / freeze frame | `feature/obd/` (`Codes.kt`, `Health.kt`) | Tela de Diagnóstico com todos os PIDs |
+| Códigos de falha / freeze frame | `feature/obd/` (`Codes.kt`, `Health.kt`) | Tela de Diagnóstico com todos os PIDs e DTCs; freeze frame (modo 02) ainda não é lido pelo app |
 | Consumo / combustível / autonomia | `feature/obd/` (`Derived.kt`, `Pids.kt`) | `FuelMath` (PID 0x2F + fallback manual) |
 | Registro de viagens | `feature/obd/` (`TripLog.kt`) | `TripHistory` (temp. máxima, consumo médio, km) |
 | Mapa offline giratório | `feature/map/` (`OfflineMaps.kt`, `MapCanvas.kt`, `OnlineRoute.kt`) | Minimapa NFS clicável → tela cheia, Casa + recentes |
@@ -74,6 +74,8 @@ O LiteDash 1.11.3 já tem quase tudo; a v1 é configuração + o módulo `fiesta
 
 ## Módulo `fiesta/` (código próprio, escrito do zero)
 
+Lógica da v1:
+
 - `FiestaConfig.kt` — constantes da v1 (limites de temperatura, intervalos de óleo, PIDs usados).
 - `JarvisMood.kt` — máquina de estados do rosto do Jarvis a partir dos dados do OBD.
 - `JarvisVoice.kt` — frases em pt-BR e disparo de voz (TTS) nos alertas.
@@ -83,10 +85,45 @@ O LiteDash 1.11.3 já tem quase tudo; a v1 é configuração + o módulo `fiesta
 - `Diagnostics.kt` — catálogo de PIDs a exibir na tela de Diagnóstico.
 - `ReverseCamera.kt` — interface do gatilho da câmera de ré.
 
+Interface (telas, ligadas ao LiteDash):
+
+- `FiestaNav.kt` — raiz: lê o barramento do carro, resolve o humor do
+  Jarvis, dispara o alerta de temperatura, grava viagens e troca de tela.
+- `FiestaHome.kt` — tela inicial 1024×600: temperatura em destaque,
+  Jarvis pequeno, minimapa, player com capa, combustível/autonomia.
+- `FiestaJarvisFace.kt` — rosto do Jarvis em Canvas, com expressões por humor.
+- `FiestaJarvisScreen.kt` — tela do Jarvis com rosto grande.
+- `FiestaMinimap.kt` — minimapa estilizado com rota até a Casa e bússola.
+- `FiestaMapScreen.kt` — mapa em tela cheia (reusa o `MapExpanded` do LiteDash).
+- `FiestaDiagnosticsScreen.kt` — PIDs ao vivo + DTCs (ler/apagar).
+- `FiestaTripsScreen.kt` — histórico de viagens salvo na multimídia.
+- `FiestaReverseScreen.kt` — câmera de ré em tela cheia (botão manual provisório).
+- `FiestaSettingsScreen.kt` — tema, óleo, combustível manual, Casa, voz.
+- `FiestaPrefs.kt` — preferências e histórico, só na multimídia.
+- `FiestaUi.kt` — paleta NFS/Tesla e componentes da UI do Fiesta.
+- `FiestaTripRecorder.kt` — gravação de viagens a partir do barramento.
+- `JarvisVoiceEngine.kt` — TTS pt-BR + som de alerta.
+
 Esses arquivos **não copiam código do LiteDash**; são lógica própria que se
-liga às classes do LiteDash (`ObdRepository`, `Dashboard`, etc.) na hora de
-integrar o fork. A integração (renomear pacote, ligar os módulos, compilar o
-APK) está pendente do desbloqueio descrito no README.
+liga às classes do LiteDash (`ObdRepository`, `VehicleBus`, `MusicRepository`,
+`MapExpanded`, `MediaScreen`) na hora de integrar.
+
+## Integração com o LiteDash (ligada em 10/12/2026)
+
+`scripts/apply-fiesta.py` (rodado pelo workflow v2 no GitHub Actions):
+
+1. Copia `fiesta/*.kt` para `app/src/main/java/com/fiestastreetos/fiesta/`
+   dentro do LiteDash clonado (commit `a03f3d7`).
+2. Liga o `Home.kt` em 7 pontos: importa `FiestaNav`/`FiestaPrefs`, cria o
+   estado do modo Fiesta, faz o voltar/início retornar ao Fiesta, esconde
+   o painel do LiteDash enquanto o Fiesta está ativo e renderiza o
+   `FiestaNav`. O painel do LiteDash continua acessível pelo botão
+   "Voltar ao LiteDash" dentro do Fiesta (só nesta sessão).
+3. O script é idempotente e falha alto se alguma âncora não bater.
+
+A compilação é verificada pelo GitHub Actions (workflow v2 em
+`docs/workflow-v2-build-apk.yml`, a aplicar via navegador). A compilação
+local não funciona nesta VM (o daemon do Gradle não se comunica aqui).
 
 ## Riscos conhecidos
 
@@ -98,3 +135,10 @@ APK) está pendente do desbloqueio descrito no README.
   LiteDash já suporta (rádio FM TopWay/NWD/Hengchen etc.).
 - O rosto do Jarvis precisa ser leve (nada de 3D pesado) para não travar um
   aparelho com 4 GB de RAM e CPU A53.
+- Freeze frame (modo 02 do OBD) não é lido pelo `ObdRepository` do LiteDash:
+  a tela de Diagnóstico diz isso e mostra só PIDs ao vivo + DTCs.
+- A câmera de ré não tem gatilho automático confirmado: a v1 traz o botão
+  manual provisório e explica que, na Essgoo, a imagem aparece sozinha ao
+  engatar a ré. Confirmar no teste no carro.
+- O workflow v2 ainda precisa ser aplicado via navegador; sem ele, o build
+  gera o LiteDash sem as telas do Fiesta.

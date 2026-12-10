@@ -1,0 +1,129 @@
+package com.fiestastreetos.fiesta
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/**
+ * Preferências do FiestaStreet-OS, guardadas só na multimídia.
+ *
+ * Arquivo próprio ("fiesta"), separado das preferências do LiteDash, para a
+ * integração não mexer em nada do LiteDash. O histórico de viagens também
+ * vive aqui, num formato de texto simples (uma viagem por linha).
+ */
+class FiestaPrefs(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("fiesta", Context.MODE_PRIVATE)
+
+    /** Modo Fiesta como tela inicial (padrão: ligado). */
+    var fiestaMode: Boolean
+        get() = prefs.getBoolean("fiesta_mode", true)
+        set(value) = prefs.edit().putBoolean("fiesta_mode", value).apply()
+
+    /** Tema visual: NFS (principal) ou Tesla limpo. */
+    var theme: FiestaTheme
+        get() = runCatching { FiestaTheme.valueOf(prefs.getString("theme", null) ?: "") }
+            .getOrDefault(FiestaThemes.DEFAULT)
+        set(value) = prefs.edit().putString("theme", value.name).apply()
+
+    /** Última troca de óleo registrada (ponto de partida da contagem). */
+    var oilBaseline: OilChangeBaseline?
+        get() {
+            val km = prefs.getInt("oil_km", -1)
+            val date = prefs.getLong("oil_date", -1L)
+            if (km < 0 || date < 0) return null
+            return OilChangeBaseline(km, date)
+        }
+        set(value) {
+            val e = prefs.edit()
+            if (value == null) {
+                e.remove("oil_km").remove("oil_date")
+            } else {
+                e.putInt("oil_km", value.odometerKmAtChange)
+                e.putLong("oil_date", value.changeDateEpochMs)
+            }
+            e.apply()
+        }
+
+    /** Hodômetro atual (km), digitado pelo usuário nas Ajustes. */
+    var odometerKm: Int
+        get() = prefs.getInt("odometer_km", -1)
+        set(value) = prefs.edit().putInt("odometer_km", value).apply()
+
+    /** Nível de combustível manual (só vale quando o PID 0x2F não responde). */
+    var manualFuelLevel: FuelMath.ManualFuelLevel
+        get() = runCatching {
+            FuelMath.ManualFuelLevel.valueOf(prefs.getString("fuel_manual", null) ?: "")
+        }.getOrDefault(FuelMath.ManualFuelLevel.HALF)
+        set(value) = prefs.edit().putString("fuel_manual", value.name).apply()
+
+    /** Posição da Casa para o minimapa (latitude, longitude). Null = não definida. */
+    var homeLatLng: Pair<Double, Double>?
+        get() {
+            val lat = prefs.getString("home_lat", null)?.toDoubleOrNull() ?: return null
+            val lng = prefs.getString("home_lng", null)?.toDoubleOrNull() ?: return null
+            return lat to lng
+        }
+        set(value) {
+            val e = prefs.edit()
+            if (value == null) {
+                e.remove("home_lat").remove("home_lng")
+            } else {
+                e.putString("home_lat", value.first.toString())
+                e.putString("home_lng", value.second.toString())
+            }
+            e.apply()
+        }
+
+    /** O alerta de voz do Jarvis está ligado (padrão: ligado). */
+    var voiceAlerts: Boolean
+        get() = prefs.getBoolean("voice_alerts", true)
+        set(value) = prefs.edit().putBoolean("voice_alerts", value).apply()
+
+    // ---- Histórico de viagens (uma viagem por linha) ----
+
+    private fun encode(t: TripSummary): String = listOf(
+        t.id.toString(),
+        t.startedAtEpochMs.toString(),
+        t.endedAtEpochMs.toString(),
+        t.distanceKm.toString(),
+        t.maxCoolantTempC?.toString() ?: "null",
+        t.avgConsumptionKmPerLiter?.toString() ?: "null",
+        t.fuelUsedLiters?.toString() ?: "null",
+    ).joinToString("|")
+
+    private fun decode(line: String): TripSummary? {
+        val p = line.split("|")
+        if (p.size != 7) return null
+        return runCatching {
+            TripSummary(
+                id = p[0].toLong(),
+                startedAtEpochMs = p[1].toLong(),
+                endedAtEpochMs = p[2].toLong(),
+                distanceKm = p[3].toFloat(),
+                maxCoolantTempC = p[4].takeIf { it != "null" }?.toInt(),
+                avgConsumptionKmPerLiter = p[5].takeIf { it != "null" }?.toFloat(),
+                fuelUsedLiters = p[6].takeIf { it != "null" }?.toFloat(),
+            )
+        }.getOrNull()
+    }
+
+    /** Todas as viagens guardadas, da mais recente para a mais antiga. */
+    fun loadTrips(): List<TripSummary> {
+        val raw = prefs.getString("trips", "") ?: ""
+        if (raw.isBlank()) return emptyList()
+        return raw.lines().mapNotNull { decode(it) }
+            .let { TripHistory.mostRecentFirst(it) }
+    }
+
+    /** Guarda uma viagem nova (mantém no máximo 30). */
+    fun saveTrip(trip: TripSummary) {
+        val trips = (listOf(trip) + loadTrips()).take(30)
+        prefs.edit().putString("trips", trips.joinToString("\n") { encode(it) }).apply()
+    }
+
+    /** Apaga todo o histórico de viagens. */
+    fun clearTrips() {
+        prefs.edit().remove("trips").apply()
+    }
+}

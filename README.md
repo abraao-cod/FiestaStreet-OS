@@ -34,8 +34,9 @@ O que o FiestaStreet-OS acrescenta por cima, no módulo `fiesta/`:
    rota de Casa e as rotas recentes.
 5. **Player de música** com capa do álbum, play/pause/anterior/próximo,
    Spotify e músicas baixadas.
-6. **Diagnóstico OBD completo:** todos os PIDs, códigos de falha (DTC) e
-   freeze frame.
+6. **Diagnóstico OBD completo:** todos os PIDs ao vivo, códigos de falha (DTC)
+   com apagar, prontidão, VIN e tensão. Freeze frame (modo 02) ainda não é
+   lido pelo app — entra numa próxima versão, e a tela diz isso.
 7. **Câmera de ré** em tela cheia ao engatar a ré.
 8. **Histórico de viagens** salvo só na multimídia (temperatura máxima,
    consumo médio, km, duração).
@@ -68,12 +69,15 @@ existe **dentro** do FiestaStreet-OS: os temas NFS (principal) e Tesla limpo
 Não precisa instalar Java nem Android SDK no computador. O build roda
 no GitHub:
 
-1. **Primeiro, crie o workflow (uma única vez, 2 minutos):** o GitHub
-   bloqueia a criação de arquivos `.github/workflows/` pela API para
-   esta integração (erro 403), então o arquivo precisa ser criado pela
-   interface web — o YAML completo está em
-   `docs/BUILD-APK-GITHUB-ACTIONS.md`, é só copiar e colar em **Add file
-   > Create new file** com o caminho `.github/workflows/build-apk.yml`.
+1. **Primeiro, atualize o workflow para a v2 (uma única vez, 2 minutos):**
+   o GitHub bloqueia a edição de arquivos `.github/workflows/` pela API
+   para esta integração (erro 403), então a atualização precisa ser feita
+   pela interface web — o YAML completo da v2 está em
+   `docs/workflow-v2-build-apk.yml`, é só copiar e colar no editor do
+   arquivo `.github/workflows/build-apk.yml` no GitHub e commitar.
+   A v2 troca o passo "copiar o módulo fiesta/" por
+   `python3 scripts/apply-fiesta.py litedash`, que copia E liga as telas
+   do FiestaStreet-OS ao LiteDash.
 2. Abra https://github.com/abraao-cod/FiestaStreet-OS/actions/workflows/build-apk.yml
 3. Clique em **Actions** > **Build APK** > **Run workflow** (branch `main`).
 4. Aguarde o ✅ verde, abra a execução e baixe o artefato
@@ -84,24 +88,34 @@ Passo a passo completo e o que pode falhar no primeiro build:
 ver `docs/BUILD-APK-GITHUB-ACTIONS.md`.
 
 O workflow (`.github/workflows/build-apk.yml`) baixa o LiteDash 1.11.3
-na hora do build, copia o módulo `fiesta/` para dentro dele, compila
-com JDK 17 + Android SDK plataforma 37 (`./gradlew
-:app:assembleGithubRelease`, com fallback para debug) e publica o APK
-como artefato. O código-fonte do LiteDash **não** vive neste repositório:
-ele é grande demais para o push via conector (limite de 2.000 arquivos /
-16 MiB) e o clone local falhou numa checagem de risco de execução, por
-isso ele é clonado no runner do GitHub a cada build.
+na hora do build, roda `scripts/apply-fiesta.py` (copia o módulo `fiesta/`
+para dentro dele e liga as telas ao `Home.kt`), compila com JDK 17 +
+Android SDK plataforma 37 (`./gradlew :app:assembleGithubRelease`, com
+fallback para debug) e publica o APK como artefato. O código-fonte do
+LiteDash **não** vive neste repositório: ele é grande demais para o push
+via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
+numa checagem de risco de execução, por isso ele é clonado no runner do
+GitHub a cada build.
 
 ## Status da v1 (10/12/2026)
 
 - Plano completo no dash FiestaStreet-OS (todas as decisões fechadas).
 - Módulo `fiesta/` com a lógica própria da v1 (este repositório).
-- Workflow GitHub Actions para gerar o APK direto pelo GitHub.
-- **Pendente (honesto):** o módulo `fiesta/` ainda não está ligado à
-  interface do LiteDash (telas, Dashboard, `ObdRepository`). Os arquivos
-  `fiesta/*.kt` entram na compilação, mas o APK que sai do build é, na
-  prática, o LiteDash com o módulo fiesta/ compilado junto. Ligar as
-  telas do FiestaStreet-OS é o próximo passo de código.
+- **Integração ligada:** `scripts/apply-fiesta.py` copia o módulo
+  `fiesta/` e liga as telas ao `Home.kt` do LiteDash (commit `a03f3d7`) —
+  tela inicial com temperatura em destaque, Jarvis com reações, minimapa
+  NFS clicável, player com capa, Diagnóstico, câmera de ré, histórico de
+  viagens, alerta 110 °C (visual + som + voz) e ajustes (tema, óleo,
+  combustível manual, Casa). O painel do LiteDash continua acessível pelo
+  botão "Voltar ao LiteDash" dentro do Fiesta.
+- **Falta aplicar o workflow v2 no GitHub (via navegador):** o YAML está
+  em `docs/workflow-v2-build-apk.yml`; sem ele, o build continua gerando
+  o LiteDash sem as telas do Fiesta.
+- **Não validado ainda:** a compilação local não funciona nesta VM (o
+  daemon do Gradle não se comunica aqui); a prova de compilação é o
+  GitHub Actions. E nada foi testado no carro real ainda: ELM327, PIDs
+  (0x05, 0x2F), câmera de ré, Zlink e os limites 105/110/112 °C precisam
+  do teste com o Fiesta — ver `docs/TESTES-NO-CARRO.md`.
 
 ## Instalar na multimídia (quando o APK existir)
 

@@ -1,0 +1,110 @@
+# FiestaStreet-OS — Build APK no GitHub Actions (v2 — integração ligada)
+#
+# O que este workflow faz:
+#   1. Baixa este repositório (módulo fiesta/ + scripts/ + docs).
+#   2. Baixa o LiteDash 1.11.3 (base GPL-3.0, Irving Guerra) na hora do build.
+#      O código-fonte do LiteDash NÃO vive neste repositório: ele é grande
+#      demais para o push via conector (limite de 2.000 arquivos / 16 MiB).
+#   3. Roda scripts/apply-fiesta.py: copia fiesta/*.kt para dentro do
+#      projeto LiteDash clonado E liga as telas do FiestaStreet-OS ao
+#      Home.kt do LiteDash (tela inicial, Jarvis, Diagnóstico, mapa,
+#      música, câmera de ré, histórico de viagens, alerta de temperatura).
+#   4. Compila com JDK 17 + Android SDK plataforma 37.
+#   5. Publica o APK gerado como artefato do workflow para download.
+#
+# Como aplicar esta versão: o push de workflow pela API do GitHub é
+# bloqueado (403) para esta integração, então cole este arquivo no editor
+# web em https://github.com/abraao-cod/FiestaStreet-OS/blob/main/.github/workflows/build-apk.yml
+# (botão de lápis / "Edit this file") e faça commit direto na main.
+# Depois, o push na main dispara o build sozinho.
+#
+# Como rodar: GitHub > Actions > Build APK > Run workflow.
+# Ver docs/BUILD-APK-GITHUB-ACTIONS.md e o README para o passo a passo.
+#
+# Limitação conhecida (honesta): a compilação local nesta VM não funciona
+# (o daemon do Gradle não consegue se comunicar aqui); a verificação de
+# compilação é o próprio GitHub Actions. Se o build falhar, o log do step
+# "Compilar APK (release)" diz onde.
+
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "fiesta/**"
+      - "scripts/**"
+      - ".github/workflows/build-apk.yml"
+      - "README.md"
+      - "docs/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compilar APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Baixar o FiestaStreet-OS
+        uses: actions/checkout@v4
+
+      - name: Baixar o LiteDash 1.11.3 (base GPL-3.0)
+        run: |
+          git clone https://github.com/IrvingGuerra/litedash.git litedash
+          cd litedash
+          # Tenta fixar o commit conhecido da v1; se não existir no clone,
+          # segue com a main e registra qual commit foi usado no log.
+          git checkout a03f3d7 || echo "Commit a03f3d7 não encontrado; usando a main."
+          git rev-parse HEAD
+          git log --oneline -1
+
+      - name: Aplicar integração FiestaStreet-OS
+        run: |
+          python3 scripts/apply-fiesta.py litedash
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Android SDK (pré-instalado no runner)
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_HOME/platforms" || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;35.0.0" || echo "SDK 37 já instalado ou indisponível, seguindo com o SDK do runner."
+
+      - name: Compilar APK (release)
+        id: build-release
+        working-directory: litedash
+        continue-on-error: true
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleGithubRelease --stacktrace --no-daemon
+
+      - name: Compilar APK (debug, só se o release falhar)
+        if: steps.build-release.outcome == 'failure'
+        working-directory: litedash
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleGithubDebug --stacktrace --no-daemon
+
+      - name: Listar APKs gerados
+        run: |
+          find litedash/app/build/outputs/apk -name "*.apk" -type f || echo "Nenhum APK encontrado."
+
+      - name: Publicar APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: fiestastreet-os-apk
+          path: |
+            litedash/app/build/outputs/apk/github/release/*.apk
+            litedash/app/build/outputs/apk/github/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
