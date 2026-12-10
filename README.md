@@ -68,11 +68,17 @@ existe **dentro** do FiestaStreet-OS: os temas NFS (principal) e Tesla limpo
 Não precisa instalar Java nem Android SDK no computador. O build roda
 no GitHub:
 
-1. Abra https://github.com/abraao-cod/FiestaStreet-OS/actions/workflows/build-apk.yml
-2. Clique em **Actions** > **Build APK** > **Run workflow** (branch `main`).
-3. Aguarde o ✅ verde, abra a execução e baixe o artefato
+1. **Primeiro, crie o workflow (uma única vez, 2 minutos):** o GitHub
+   bloqueia a criação de arquivos `.github/workflows/` pela API para
+   esta integração (erro 403), então o arquivo precisa ser criado pela
+   interface web — o YAML completo está em
+   `docs/BUILD-APK-GITHUB-ACTIONS.md`, é só copiar e colar em **Add file
+   > Create new file** com o caminho `.github/workflows/build-apk.yml`.
+2. Abra https://github.com/abraao-cod/FiestaStreet-OS/actions/workflows/build-apk.yml
+3. Clique em **Actions** > **Build APK** > **Run workflow** (branch `main`).
+4. Aguarde o ✅ verde, abra a execução e baixe o artefato
    **fiestastreet-os-apk** em **Artifacts**.
-4. Descompacte, copie o `.apk` para um pendrive e instale na multimídia.
+5. Descompacte, copie o `.apk` para um pendrive e instale na multimídia.
 
 Passo a passo completo e o que pode falhar no primeiro build:
 ver `docs/BUILD-APK-GITHUB-ACTIONS.md`.

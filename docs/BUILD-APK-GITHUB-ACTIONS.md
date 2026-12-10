@@ -3,7 +3,131 @@
 Não precisa instalar Java nem Android SDK no computador. O build roda
 no GitHub e o APK sai para download como artefato do workflow.
 
-## Passo a passo
+## Primeiro: criar o arquivo do workflow (passo manual, 2 minutos)
+
+O arquivo `.github/workflows/build-apk.yml` **ainda não está no
+repositório**. O GitHub bloqueia a criação de arquivos de workflow pela
+API para esta integração (erro `403 Resource not accessible by
+integration` nas duas tentativas de envio), então ele precisa ser criado
+pela interface web do GitHub, uma única vez:
+
+1. Abra https://github.com/abraao-cod/FiestaStreet-OS
+2. Clique em **Add file** > **Create new file**.
+3. Em "Name your file...", digite exatamente:
+   `.github/workflows/build-apk.yml`
+4. Cole o conteúdo YAML completo abaixo no editor.
+5. Clique em **Commit changes** (pode deixar a mensagem como está).
+6. Pronto: a aba **Actions** passa a mostrar o workflow **Build APK**.
+
+Depois disso, siga o passo a passo normal logo abaixo. O workflow já
+está pronto localmente em `.github/workflows/build-apk.yml` neste
+repositório de trabalho — o conteúdo abaixo é uma cópia exata dele.
+
+```yaml
+# FiestaStreet-OS — Build APK no GitHub Actions
+#
+# O que este workflow faz:
+#   1. Baixa este repositório (módulo fiesta/ + docs).
+#   2. Baixa o LiteDash 1.11.3 (base GPL-3.0, Irving Guerra) na hora do build.
+#      O código-fonte do LiteDash NÃO vive neste repositório: ele é grande
+#      demais para o push via conector (limite de 2.000 arquivos / 16 MiB) e
+#      o clone local falhou numa checagem de risco de execução, então ele é
+#      clonado aqui, no runner do GitHub, a cada build.
+#   3. Copia o módulo fiesta/ para dentro do projeto LiteDash clonado.
+#   4. Compila com JDK 17 + Android SDK plataforma 37.
+#   5. Publica o APK gerado como artefato do workflow para download.
+#
+# Limitação conhecida (honesta): o módulo fiesta/ ainda NÃO está ligado à
+# interface do LiteDash (telas, Dashboard, ObdRepository). Os arquivos
+# fiesta/*.kt são lógica pura em Kotlin e entram na compilação do app, mas
+# a v1 que sai deste build é, na prática, o LiteDash com o módulo fiesta/
+# compilado junto — as telas do FiestaStreet-OS (temperatura em destaque,
+# Jarvis com reações, minimapa NFS, Diagnóstico) ainda precisam ser ligadas
+# ao Dashboard do LiteDash numa próxima etapa. Se o build falhar, o log
+# do step "Compilar APK (release)" diz onde.
+
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "fiesta/**"
+      - ".github/workflows/build-apk.yml"
+      - "README.md"
+      - "docs/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compilar APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Baixar o FiestaStreet-OS
+        uses: actions/checkout@v4
+
+      - name: Baixar o LiteDash 1.11.3 (base GPL-3.0)
+        run: |
+          git clone https://github.com/IrvingGuerra/litedash.git litedash
+          cd litedash
+          # Tenta fixar o commit conhecido da v1; se não existir no clone,
+          # segue com a main e registra qual commit foi usado no log.
+          git checkout a03f3d7 || echo "Commit a03f3d7 não encontrado; usando a main."
+          git rev-parse HEAD
+          git log --oneline -1
+
+      - name: Aplicar o módulo fiesta/
+        run: |
+          mkdir -p litedash/app/src/main/java/com/fiestastreetos/fiesta
+          cp fiesta/*.kt litedash/app/src/main/java/com/fiestastreetos/fiesta/
+          echo "Arquivos fiesta/ copiados:"
+          ls -1 litedash/app/src/main/java/com/fiestastreetos/fiesta/
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Compilar APK (release)
+        id: build-release
+        working-directory: litedash
+        continue-on-error: true
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleGithubRelease --stacktrace --no-daemon
+
+      - name: Compilar APK (debug, só se o release falhar)
+        if: steps.build-release.outcome == 'failure'
+        working-directory: litedash
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleGithubDebug --stacktrace --no-daemon
+
+      - name: Listar APKs gerados
+        run: |
+          find litedash/app/build/outputs/apk -name "*.apk" -type f || echo "Nenhum APK encontrado."
+
+      - name: Publicar APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: fiestastreet-os-apk
+          path: |
+            litedash/app/build/outputs/apk/github/release/*.apk
+            litedash/app/build/outputs/apk/github/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 30
+```
+
+## Passo a passo (depois do workflow criado)
 
 1. Abra o repositório no navegador:
    https://github.com/abraao-cod/FiestaStreet-OS
