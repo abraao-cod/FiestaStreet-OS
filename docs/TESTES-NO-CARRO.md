@@ -1,4 +1,4 @@
-# Testes no carro — FiestaStreet-OS v1
+# Testes no carro — FiestaStreet-OS (ajustes pequenos sobre o LiteDash original)
 
 Regra de ouro: **nunca mexer na tela dirigindo**. Faça os testes com ajuda
 de outra pessoa ou com o carro parado. Os testes andando são só para
@@ -15,23 +15,28 @@ observar, não para configurar nada.
 
 ## Teste 1 — carro parado, motor desligado
 
-1. Abrir o FiestaStreet-OS: a tela inicial mostra o Jarvis pequeno.
+1. Abrir o FiestaStreet-OS: a tela inicial é a home original do LiteDash
+   (widgets, barra de apps) com a pastilha "Motor — °C" no canto superior
+   direito. Conferir os favoritos da barra: Android Auto/Zlink, Maps,
+   Waze e Spotify (se instalados).
 2. Abrir o OBD e conectar no ELM327 pareado.
-3. Esperado: Jarvis "pensando" até conectar, depois sonolento (motor frio).
+3. Esperado: a pastilha passa a mostrar a temperatura real do motor.
+   Tocar na pastilha abre a Oficina/OBD original do LiteDash.
 4. Abrir Diagnóstico: anotar quais PIDs respondem (0x05, 0x2F, 0x0C, 0x0D…).
    PIDs sem resposta aparecem como "sem resposta" — isso é normal em clones
    de ELM327 e define o que entra no fallback manual.
 
 ## Teste 2 — carro parado, motor ligado
 
-1. Deixar o motor esquentar e observar a temperatura subindo no destaque.
+1. Deixar o motor esquentar e observar a temperatura subindo na
+   pastilha do canto (âmbar a partir de 105 °C).
 2. Confirmar: RPM e velocidade (0 km/h) ao vivo.
 3. Testar o player de música (Spotify e música baixada) e a capa do álbum.
 4. Testar a câmera de ré: engatar a ré e ver se a imagem abre em tela cheia.
    Se não abrir sozinha, usar o botão manual e anotar — o gatilho precisa
    ser ajustado.
-5. Testar o minimapa: clicar e confirmar que abre o mapa em tela cheia com
-   a rota de Casa e as recentes.
+5. Testar o mapa original do LiteDash e os atalhos Maps/Waze da barra.
+6. Testar o rádio FM pelo painel de mídia original e o Spotify.
 
 ## Teste 3 — andando (só observar)
 
@@ -45,8 +50,9 @@ observar, não para configurar nada.
 
 ## Teste 4 — alerta (só se acontecer de verdade)
 
-Se a temperatura passar de 110 °C, o esperado é: aviso visual + som + voz
-do Jarvis, tudo junto. **Não force superaquecimento.** Se o alerta disparar
+Se a temperatura passar de 110 °C, o esperado é: pastilha vermelha +
+faixa vermelha no topo + som + voz do Jarvis, tudo junto. O botão
+"Entendido" silencia a voz, mas a faixa continua enquanto estiver quente. **Não force superaquecimento.** Se o alerta disparar
 sem motivo, anote a temperatura real e o PID lido — pode ser leitura errada
 do clone do ELM327.
 
@@ -57,3 +63,31 @@ do clone do ELM327.
 - Se a câmera de ré abriu sozinha ou só pelo botão.
 - Se o Zlink conectou normalmente com o FiestaStreet-OS como launcher.
 - Qualquer travamento ou lentidão (a multimídia tem 4 GB de RAM e CPU A53).
+
+## Teste 5 — modelo do Rocam: farol e luz de freio (novo, 19/12/2026)
+
+O modelo do Fiesta Rocam fica no canto inferior esquerdo da home, com a
+pastilha de temperatura mantida no canto superior direito.
+
+Farol (parado, pode ser na garagem):
+1. Se o texto embaixo do modelo disser "toque p/ testar", o LiteDash ainda
+   não aprendeu o sinal do farol: ir em Ajustes → Aparência → "Quando é
+   noite?" → Luces del auto → Aprender, seguindo os passos (foto com farol
+   desligado, foto com farol ligado). É o mesmo sinal ILL que acende os
+   LEDs dos botões da central.
+2. Ligar o farol do carro: o farol do modelo acende (feixe amarelo) junto
+   com os LEDs dos botões. Desligar: apaga.
+3. Toque no modelo alterna manual (ligado → desligado → automático), pra
+   testar o desenho mesmo sem o sinal aprendido.
+4. Anotar: aprendeu de primeira? Qual ajuste ele escolheu? Atraso?
+
+Luz de freio (andando, passageiro observando):
+1. Acelerar até uns 40 km/h e frear normal até ~25: a lanterna traseira do
+   modelo deve acender forte (vermelho vivo + brilho) durante a redução.
+2. Soltar o freio e manter velocidade: apaga em ~1 s, sem piscar.
+3. Reduzir só tirando o pé (sem freio): idealmente NÃO acende, ou acende
+   só em redução forte. Anotar se acendeu.
+4. Limiares atuais (fiesta/FiestaCarModel.kt, objeto BrakeLight): queda de
+   3 km/h em até 1,5 s, velocidade acima de 8 km/h, mínimo 0,9 s aceso.
+   Se piscar à toa, subir DROP_KMH pra 4–5; se demorar a acender, baixar
+   pra 2. Anotar o comportamento pra calibrar.

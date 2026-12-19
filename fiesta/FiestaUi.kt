@@ -34,8 +34,8 @@ import androidx.compose.foundation.text.BasicText
 /**
  * Paleta e componentes visuais do FiestaStreet-OS.
  *
- * Dois temas: NFS (principal, escuro e esportivo, laranja) e Tesla limpo
- * (escuro minimalista, cinza claro). Tudo desenhado com Compose básico,
+ * Dois temas: Tesla limpo (padrão, escuro minimalista, cinza claro) e
+ * NFS (legado da v2, escuro e esportivo, laranja). Tudo desenhado com Compose básico,
  * sem depender dos componentes do LiteDash, para a UI do Fiesta ser
  * independente da base.
  */

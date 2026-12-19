@@ -20,27 +20,30 @@ GPL-3.0, Kotlin/Jetpack Compose, Android 6+, ~2,4 MB), que já traz:
 - atalho de um toque para Android Auto/CarPlay (Zlink, AutoKit, CarLink,
   Open Headunit).
 
-O que o FiestaStreet-OS acrescenta por cima, no módulo `fiesta/`:
+O que o FiestaStreet-OS acrescenta por cima é **só ajuste pequeno**
+(decisão do Abraão em 19/12/2026: retomar em cima do código original,
+"ajustes pequenos na interface", trazendo todas as funções do LiteDash):
 
-1. **Temperatura do arrefecimento em destaque** (PID OBD `0x05`), com alerta a
-   partir de **110 °C**: aviso visual + som + voz do Jarvis em pt-BR, tudo junto.
-2. **Consumo, nível de combustível** (PID `0x2F`, com fallback manual) e
-   **autonomia estimada** (litros no tanque × consumo médio).
-3. **Jarvis no carro:** rosto pequeno na tela inicial e grande na tela dedicada,
-   com reações ligadas aos dados do carro (temperatura alta = preocupado,
-   combustível baixo = preocupado, falha nova = surpreso, motor frio = sonolento).
-4. **Minimapa giratório estilo NFS**, offline (OpenStreetMap/LiteDash) e atalho
-   para Maps/Waze online. Clicar no minimapa abre o mapa em tela cheia, com a
-   rota de Casa e as rotas recentes.
-5. **Player de música** com capa do álbum, play/pause/anterior/próximo,
-   Spotify e músicas baixadas.
-6. **Diagnóstico OBD completo:** todos os PIDs ao vivo, códigos de falha (DTC)
-   com apagar, prontidão, VIN e tensão. Freeze frame (modo 02) ainda não é
-   lido pelo app — entra numa próxima versão, e a tela diz isso.
-7. **Câmera de ré** em tela cheia ao engatar a ré.
-8. **Histórico de viagens** salvo só na multimídia (temperatura máxima,
-   consumo médio, km, duração).
-9. **Troca de óleo** por km e por data, o que vencer primeiro.
+1. **Pastilha de temperatura do arrefecimento** (PID OBD `0x05`) no canto
+   da tela inicial original, legível em 1024×600; toque abre a
+   Oficina/OBD original. Acima de **110 °C**: faixa vermelha + som + voz
+   do Jarvis em pt-BR, tudo junto (`fiesta/FiestaOverlay.kt`).
+2. **Favoritos padrão da barra** (só enquanto o usuário não personalizar
+   a barra): Android Auto/Zlink, Google Maps, Waze e Spotify. Rádio FM
+   continua no painel de mídia original.
+3. **Tema limpo como padrão** nas telas próprias do módulo `fiesta/`
+   (o tema NFS pesado da v2 foi rejeitado em 10/12/2026 e virou legado).
+
+Nada do LiteDash é removido, escondido ou substituído: launcher, widgets
+e Designs, navegação offline OpenStreetMap, escâner OBD2 (ELM327
+Bluetooth/BLE/Wi-Fi/USB, códigos de falha, gráficos, viagens), TPMS,
+rádio FM de fábrica e por internet, música USB/Bluetooth/Spotify,
+velocímetros/medidores, carro 3D, Android Auto/CarPlay (Zlink etc.) e
+LiteDash Connect continuam presentes e funcionando como no original.
+O módulo `fiesta/` inteiro (diagnóstico, Jarvis, câmera de ré, viagens,
+óleo, combustível/autonomia) continua compilando junto; as telas próprias
+dele não são mais a tela inicial — ligá-las de volta seria mudança grande
+e só entra com aprovação nova.
 
 ## Por que não é um tema de fábrica da multimídia
 
@@ -54,8 +57,8 @@ multimídia.
 O caminho certo é o APK launcher normal: instala via pen drive, define como
 tela inicial padrão, sem root e reversível (dá para voltar ao launcher de
 fábrica a qualquer momento). O efeito que o usuário quer — trocar o visual —
-existe **dentro** do FiestaStreet-OS: os temas NFS (principal) e Tesla limpo
-(alternativa) trocam dentro do app. Ver `fiesta/Themes.kt`.
+existe **dentro** do FiestaStreet-OS: os temas Tesla limpo (padrão) e NFS
+(legado) trocam dentro do app. Ver `fiesta/Themes.kt`.
 
 ## O que NÃO foi usado
 
@@ -69,15 +72,15 @@ existe **dentro** do FiestaStreet-OS: os temas NFS (principal) e Tesla limpo
 Não precisa instalar Java nem Android SDK no computador. O build roda
 no GitHub:
 
-1. **Primeiro, atualize o workflow para a v2 (uma única vez, 2 minutos):**
-   o GitHub bloqueia a edição de arquivos `.github/workflows/` pela API
-   para esta integração (erro 403), então a atualização precisa ser feita
-   pela interface web — o YAML completo da v2 está em
-   `docs/workflow-v2-build-apk.yml`, é só copiar e colar no editor do
-   arquivo `.github/workflows/build-apk.yml` no GitHub e commitar.
-   A v2 troca o passo "copiar o módulo fiesta/" por
-   `python3 scripts/apply-fiesta.py litedash`, que copia E liga as telas
-   do FiestaStreet-OS ao LiteDash.
+1. **Primeiro, com a aprovação do Abraão, suba as mudanças e atualize o
+   workflow (uma única vez, 2 minutos):** o GitHub bloqueia a edição de
+   arquivos `.github/workflows/` pela API para esta integração
+   (erro 403), então a atualização precisa ser feita pela interface web —
+   o YAML completo está em `docs/workflow-v2-build-apk.yml` (idêntico ao
+   `.github/workflows/build-apk.yml` local), é só copiar e colar no
+   editor do arquivo no GitHub e commitar. O passo de integração roda
+   `python3 scripts/apply-fiesta.py litedash`, que copia o módulo
+   `fiesta/` e aplica os ajustes pequenos no `Home.kt`.
 2. Abra https://github.com/abraao-cod/FiestaStreet-OS/actions/workflows/build-apk.yml
 3. Clique em **Actions** > **Build APK** > **Run workflow** (branch `main`).
 4. Aguarde o ✅ verde, abra a execução e baixe o artefato
@@ -89,7 +92,7 @@ ver `docs/BUILD-APK-GITHUB-ACTIONS.md`.
 
 O workflow (`.github/workflows/build-apk.yml`) baixa o LiteDash 1.11.3
 na hora do build, roda `scripts/apply-fiesta.py` (copia o módulo `fiesta/`
-para dentro dele e liga as telas ao `Home.kt`), compila com JDK 17 +
+para dentro dele e aplica os 3 ajustes pequenos no `Home.kt`), compila com JDK 17 +
 Android SDK plataforma 37 (`./gradlew :app:assembleGithubRelease`, com
 fallback para debug) e publica o APK como artefato. O código-fonte do
 LiteDash **não** vive neste repositório: ele é grande demais para o push
@@ -97,25 +100,30 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status da v1 (10/12/2026)
+## Status (19/12/2026 — retomada sobre o código original)
 
-- Plano completo no dash FiestaStreet-OS (todas as decisões fechadas).
-- Módulo `fiesta/` com a lógica própria da v1 (este repositório).
-- **Integração ligada:** `scripts/apply-fiesta.py` copia o módulo
-  `fiesta/` e liga as telas ao `Home.kt` do LiteDash (commit `a03f3d7`) —
-  tela inicial com temperatura em destaque, Jarvis com reações, minimapa
-  NFS clicável, player com capa, Diagnóstico, câmera de ré, histórico de
-  viagens, alerta 110 °C (visual + som + voz) e ajustes (tema, óleo,
-  combustível manual, Casa). O painel do LiteDash continua acessível pelo
-  botão "Voltar ao LiteDash" dentro do Fiesta.
-- **Falta aplicar o workflow v2 no GitHub (via navegador):** o YAML está
-  em `docs/workflow-v2-build-apk.yml`; sem ele, o build continua gerando
-  o LiteDash sem as telas do Fiesta.
-- **Não validado ainda:** a compilação local não funciona nesta VM (o
-  daemon do Gradle não se comunica aqui); a prova de compilação é o
-  GitHub Actions. E nada foi testado no carro real ainda: ELM327, PIDs
-  (0x05, 0x2F), câmera de ré, Zlink e os limites 105/110/112 °C precisam
-  do teste com o Fiesta — ver `docs/TESTES-NO-CARRO.md`.
+- **Auditoria:** no upstream local (`litedash-upstream/`, LiteDash 1.11.3,
+  commit `a03f3d7`), a v2 tinha alterado só o `Home.kt` (24 inserções) e
+  copiado o módulo `fiesta/`; o resto do LiteDash estava intacto. O
+  problema da v2 era de comportamento: ela escondia a home original e
+  mostrava a tela Fiesta em tela cheia, no tema NFS pesado rejeitado.
+- **Ajustes pequenos aplicados** (ver lista acima): pastilha de
+  temperatura + alerta 110 °C sobre a home original
+  (`fiesta/FiestaOverlay.kt`), favoritos padrão da barra e tema limpo
+  como padrão. O `scripts/apply-fiesta.py` foi reduzido a 3 pontos no
+  `Home.kt` (import, camada sobre a home, favoritos padrão); rodando
+  sobre o upstream restaurado, o diff é 1 arquivo, 15 inserções e
+  6 remoções, e o script continua idempotente.
+- **Todas as funções originais do LiteDash continuam presentes** (ver
+  inventário em `docs/PLANO-V1.md`): nada foi removido do upstream.
+- **Compilação:** não compilou localmente porque esta máquina não tem
+  JDK nem Android SDK (sem `java`); o caminho é o GitHub Actions já
+  documentado. Falta a aprovação do Abraão para subir as mudanças e
+  atualizar o workflow no GitHub — sem isso, o build remoto continua
+  gerando a versão antiga.
+- **Não validado no carro:** ELM327, PIDs 0x05 e 0x2F, Zlink, câmera de
+  ré e os limiares 105/110/112 °C precisam do teste com o Fiesta — ver
+  `docs/TESTES-NO-CARRO.md`.
 
 ## Instalar na multimídia (quando o APK existir)
 

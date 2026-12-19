@@ -1,0 +1,61 @@
+{
+  "id": "ford-fiesta-rocam-sedan-2014",
+  "nombre": "Fiesta Rocam Sedan",
+  "marca": "Ford",
+  "anio": 2014,
+  "autor": "FiestaStreet-OS (renders gerados das fotos do dono)",
+  "licencia": "Uso pessoal",
+  "fuente": "fotos do carro + geração de imagem",
+  "gris": 0.55,
+  "giro": 8,
+  "piso": {
+    "giro/00": [
+      0.0,
+      0.0,
+      1.0,
+      0.5263
+    ],
+    "giro/01": [
+      0.0,
+      0.0,
+      1.0,
+      0.5263
+    ],
+    "giro/02": [
+      0.0,
+      0.0,
+      1.0,
+      0.5263
+    ],
+    "giro/03": [
+      0.0,
+      0.0,
+      1.0,
+      0.5263
+    ],
+    "giro/04": [
+      0.0,
+      0.0,
+      1.0,
+      0.5263
+    ],
+    "giro/05": [
+      0.0,
+      0.0,
+      1.0,
+      0.5263
+    ],
+    "giro/06": [
+      0.0,
+      0.0,
+      1.0,
+      0.5263
+    ],
+    "giro/07": [
+      0.0,
+      0.0,
+      1.0,
+      0.5263
+    ]
+  }
+}

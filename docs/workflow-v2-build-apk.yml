@@ -6,9 +6,10 @@
 #      O código-fonte do LiteDash NÃO vive neste repositório: ele é grande
 #      demais para o push via conector (limite de 2.000 arquivos / 16 MiB).
 #   3. Roda scripts/apply-fiesta.py: copia fiesta/*.kt para dentro do
-#      projeto LiteDash clonado E liga as telas do FiestaStreet-OS ao
-#      Home.kt do LiteDash (tela inicial, Jarvis, Diagnóstico, mapa,
-#      música, câmera de ré, histórico de viagens, alerta de temperatura).
+#      projeto LiteDash clonado E aplica os ajustes pequenos no Home.kt
+#      (pastilha de temperatura + alerta acima de 110 °C sobre a home
+#      original e favoritos padrão da barra). Todas as funções originais
+#      do LiteDash continuam: nada é removido nem substituído.
 #   4. Compila com JDK 17 + Android SDK plataforma 37.
 #   5. Publica o APK gerado como artefato do workflow para download.
 #

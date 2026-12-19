@@ -1,87 +1,78 @@
 #!/usr/bin/env python3
-"""Aplica a integração do FiestaStreet-OS no LiteDash clonado.
+"""Aplica os ajustes pequenos do FiestaStreet-OS no LiteDash original.
 
 Uso (na raiz do repositório FiestaStreet-OS):
     python3 scripts/apply-fiesta.py litedash
 
+Decisão do Abraão em 19/12/2026: retomar em cima do código original do
+LiteDash, com "ajustes pequenos na interface" e trazendo TODAS as funções
+originais. Portanto este script NÃO substitui a tela inicial nem esconde
+painel nenhum do LiteDash (a v2 fazia isso com o FiestaNav em tela cheia).
+
 O que faz:
   1. Copia fiesta/*.kt para
      litedash/app/src/main/java/com/fiestastreetos/fiesta/
-  2. Aplica as ligações no Home.kt do LiteDash (commit a03f3d7):
-     - importa FiestaNav/FiestaPrefs
-     - cria o estado do modo Fiesta
-     - o botão voltar/início volta ao Fiesta
-     - o painel do LiteDash só aparece quando o Fiesta pede
-       (botão "Voltar ao LiteDash" dentro do Fiesta, só nesta sessão)
-     - renderiza o FiestaNav por cima do painel
+     (o módulo inteiro continua compilando: OBD, diagnóstico, Jarvis,
+     câmera de ré, viagens, óleo — nada é removido).
+  2. Liga no Home.kt do LiteDash (commit a03f3d7), em 3 pontos pequenos:
+     - importa o FiestaOverlay;
+     - desenha o FiestaOverlay por cima da home original (pastilha de
+       temperatura do arrefecimento + alerta acima de 110 °C), só quando
+       nenhum painel está aberto;
+     - favoritos padrão da barra (só quando o usuário ainda não
+       personalizou a barra): Android Auto/Zlink, Maps, Waze e Spotify,
+       no lugar das sugestões genéricas (YouTube/WhatsApp/Chrome).
+       Rádio FM continua no botão de música/painel de mídia original.
 
 É idempotente: rodar duas vezes não duplica nada. Se alguma âncora não
 for encontrada (LiteDash mudou), falha com mensagem clara e não altera
 nada — o build não deve seguir com a integração pela metade.
 """
+import base64
+import io
 import pathlib
 import shutil
 import subprocess
 import sys
+import zipfile
 
 EXPECTED_COMMIT = "a03f3d7"
 HOME_REL = "app/src/main/java/com/irvingguerra/litedash/Home.kt"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
-MARKER = "FiestaStreet-OS: a tela inicial do Fiesta"
+MARKER = "FiestaStreet-OS: ajuste pequeno sobre a home original"
 
 # (âncora exata no Home.kt, substituição) — cada âncora deve ocorrer 1 vez.
 PATCHES = [
     (
         "import com.irvingguerra.litedash.feature.tpms.TpmsRepository",
         "import com.irvingguerra.litedash.feature.tpms.TpmsRepository\n"
-        "import com.fiestastreetos.fiesta.FiestaNav\n"
-        "import com.fiestastreetos.fiesta.FiestaPrefs",
-    ),
-    (
-        "    val car = d.cars.pkg(d.prefs.carModel)",
-        "    val car = d.cars.pkg(d.prefs.carModel)\n"
-        "    // FiestaStreet-OS: a tela inicial do Fiesta. O painel do LiteDash continua\n"
-        "    // acessível pelo botão \"LiteDash\" dentro do Fiesta (só nesta sessão).\n"
-        "    val fiestaPrefs = remember { FiestaPrefs(context) }\n"
-        "    val fiestaEnabled = fiestaPrefs.fiestaMode\n"
-        "    var fiestaShowStock by remember { mutableStateOf(false) }",
-    ),
-    (
-        "    fun backToDashboard() {\n        panel = null",
-        "    fun backToDashboard() {\n"
-        "        fiestaShowStock = false\n"
-        "        panel = null",
-    ),
-    (
-        "    BackHandler(enabled = (panel != null || editing || expanded != null || carLayer.open || tiresLayer.open) && d.prefs.welcomeSeen) {",
-        "    BackHandler(enabled = (panel != null || editing || expanded != null || carLayer.open || tiresLayer.open || fiestaShowStock) && d.prefs.welcomeSeen) {",
-    ),
-    (
-        "        when {\n            panel != null -> panel = backOf(panel)",
-        "        when {\n"
-        "            fiestaShowStock -> fiestaShowStock = false\n"
-        "            panel != null -> panel = backOf(panel)",
-    ),
-    (
-        "        if (panel == null) CompositionLocalProvider(LocalHomeCovered provides homeCovered, LocalCardLook provides homeLook) {",
-        "        if (panel == null && (!fiestaEnabled || fiestaShowStock)) CompositionLocalProvider(LocalHomeCovered provides homeCovered, LocalCardLook provides homeLook) {",
+        "import com.fiestastreetos.fiesta.FiestaOverlay",
     ),
     (
         "        panel?.let { p ->",
-        "        if (fiestaEnabled && !fiestaShowStock && panel == null) {\n"
-        "            FiestaNav(\n"
-        "                d = d,\n"
-        "                apps = currentApps,\n"
-        "                onExitToLiteDash = { fiestaShowStock = true },\n"
-        "                onOpenProjection = { openProjection() },\n"
-        "                onOpenAppSettings = { openOfflineMaps(); panel = Panel.AppsSettings },\n"
-        "                onOpenRadioSettings = { openRadioSettings(); panel = Panel.AppsSettings },\n"
-        "                onOpenObdSettings = { panel = Panel.Workshop },\n"
-        "                onShowGuide = { showGuide() },\n"
-        "            )\n"
+        "        // FiestaStreet-OS: ajuste pequeno sobre a home original do LiteDash.\n"
+        "        // Pastilha de temperatura do arrefecimento + alerta acima de 110 °C,\n"
+        "        // por cima da home, sem esconder nem substituir nada do LiteDash.\n"
+        "        if (panel == null) {\n"
+        "            FiestaOverlay(d = d, onOpenObd = { panel = Panel.Workshop })\n"
         "        }\n"
         "\n"
         "        panel?.let { p ->",
+    ),
+    (
+        "        d.apps.firstOf(apps, *NAVIGATION_PACKAGES),\n"
+        "        // La app de música elegida en Ajustes, o la primera conocida que haya.\n"
+        "        d.music.preferred?.let { d.apps.firstOf(apps, it) } ?: d.apps.firstOf(apps, *MUSIC_PACKAGES),\n"
+        "        d.apps.firstOf(apps, \"com.google.android.youtube\"),\n"
+        "        d.apps.firstOf(apps, \"com.whatsapp\", \"org.telegram.messenger\"),\n"
+        "        d.apps.firstOf(apps, \"com.android.chrome\"),",
+        "        // FiestaStreet-OS: favoritos padrão do Fiesta (só valem enquanto o\n"
+        "        // usuário não personalizar a barra; a escolha dele sempre vence).\n"
+        "        d.apps.firstOf(apps, \"com.google.android.apps.maps\"),\n"
+        "        d.apps.firstOf(apps, \"com.waze\"),\n"
+        "        // La app de música elegida en Ajustes, o Spotify primero.\n"
+        "        d.music.preferred?.let { d.apps.firstOf(apps, it) }\n"
+        "            ?: d.apps.firstOf(apps, \"com.spotify.music\", *MUSIC_PACKAGES),",
     ),
 ]
 
@@ -128,7 +119,32 @@ def main() -> int:
         shutil.copy2(fiesta_src / name, fiesta_dst / name)
     print(f"apply-fiesta: copiados {len(copied)} arquivos fiesta/: {', '.join(copied)}")
 
-    # 2. Liga o Home.kt.
+    # 1b. Pacote do carro (Rocam): os .webp são binários e o push via
+    # conector do GitHub só aceita texto, então o pacote viaja em
+    # carro-rocam/pacote.b64 (zip em base64) e é decodificado aqui para
+    # os assets do app. Na primeira abertura, FiestaCarPackage copia
+    # para filesDir/cars/ford-fiesta-rocam-sedan-2014/, onde o LiteDash
+    # lê os carros do catálogo.
+    b64_path = repo_root / "carro-rocam" / "pacote.b64"
+    if b64_path.is_file():
+        assets_dst = litedash / "app" / "src" / "main" / "assets" / "carro-rocam"
+        if assets_dst.exists():
+            shutil.rmtree(assets_dst)
+        assets_dst.mkdir(parents=True)
+        raw = base64.b64decode(b64_path.read_text(encoding="utf-8"))
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            for name in zf.namelist():
+                target = (assets_dst / name).resolve()
+                if not str(target).startswith(str(assets_dst.resolve())):
+                    return fail(f"caminho inseguro no pacote.b64: {name}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(zf.read(name))
+        print(f"apply-fiesta: pacote do Rocam decodificado para {assets_dst}")
+    else:
+        print("apply-fiesta: AVISO: carro-rocam/pacote.b64 não encontrado; "
+              "APK sai sem o pacote do carro.", file=sys.stderr)
+
+    # 2. Liga o Home.kt (3 pontos pequenos; ver PATCHES).
     home_path = litedash / HOME_REL
     if not home_path.is_file():
         return fail(f"Home.kt não encontrado: {home_path}")
@@ -136,16 +152,18 @@ def main() -> int:
     if MARKER in text:
         print("apply-fiesta: Home.kt já ligado, nada a mudar.")
         return 0
-    for anchor, replacement in PATCHES:
+    # Valida todas as âncoras antes de alterar qualquer coisa.
+    for anchor, _ in PATCHES:
         count = text.count(anchor)
         if count != 1:
             return fail(
                 f"âncora encontrada {count}x (esperado 1x) em {HOME_REL}:\n"
                 f"    {anchor[:90]}..."
             )
+    for anchor, replacement in PATCHES:
         text = text.replace(anchor, replacement)
     home_path.write_text(text, encoding="utf-8")
-    print(f"apply-fiesta: Home.kt ligado ({len(PATCHES)} pontos).")
+    print(f"apply-fiesta: Home.kt ligado ({len(PATCHES)} pontos pequenos).")
     print("apply-fiesta: OK.")
     return 0
 

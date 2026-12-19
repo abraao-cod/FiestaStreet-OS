@@ -18,18 +18,20 @@ enum class FiestaTheme(
     NFS(
         "NFS",
         "Estilo Need for Speed: escuro, esportivo, minimapa giratório em " +
-            "destaque. Tema principal, escolhido pelo usuário.",
+            "destaque. Legado da v2, rejeitado pelo usuário em 10/12/2026 " +
+            "por ser pesado; mantido só como opção.",
     ),
     TESLA(
         "Tesla limpo",
         "Limpo e escuro, estilo Tesla: minimalista, tipografia grande, " +
-            "poucos elementos na tela. Alternativa ao NFS.",
+            "poucos elementos na tela. Padrão desde 10/12/2026, quando o " +
+            "usuário rejeitou a v2 pesada estilo NFS.",
     ),
 }
 
 object FiestaThemes {
-    /** Tema padrão da v1. */
-    val DEFAULT = FiestaTheme.NFS
+    /** Tema padrão: limpo (o NFS pesado foi rejeitado em 10/12/2026). */
+    val DEFAULT = FiestaTheme.TESLA
 
     /** Todos os temas disponíveis para troca dentro do app. */
     val ALL = FiestaTheme.entries

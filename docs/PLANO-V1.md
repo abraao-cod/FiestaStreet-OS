@@ -142,3 +142,58 @@ local não funciona nesta VM (o daemon do Gradle não se comunica aqui).
   engatar a ré. Confirmar no teste no carro.
 - O workflow v2 ainda precisa ser aplicado via navegador; sem ele, o build
   gera o LiteDash sem as telas do Fiesta.
+
+## Retomada em 19/12/2026 — ajustes pequenos, todas as funções originais
+
+Decisão do Abraão em 19/12/2026, que substitui o visual NFS como padrão e
+a tela inicial própria da v2: retomar em cima do código original do
+LiteDash, com "ajustes pequenos na interface" e trazendo todas as funções
+dele. Nada pode ser removido ou quebrado pelos ajustes.
+
+### Ajustes pequenos feitos
+
+| # | Ajuste | Arquivo | Motivo |
+| --- | --- | --- | --- |
+| 1 | Pastilha "Motor NN °C" no canto da home original; toque abre a Oficina/OBD original; sem dado mostra "— °C" | `fiesta/FiestaOverlay.kt` (novo) + 1 ponto no `Home.kt` via `scripts/apply-fiesta.py` | Temperatura do arrefecimento (PID 0x05) é a prioridade máxima e precisa estar sempre visível, sem trocar a home original |
+| 2 | Acima de 110 °C: faixa vermelha + som + voz do Jarvis pt-BR (repete no máx. a cada 30 s, com botão de silenciar a voz) | `fiesta/FiestaOverlay.kt` | Alerta definido pelo usuário: acima de 110 °C já preocupa |
+| 3 | Favoritos padrão da barra: Android Auto/Zlink, Maps, Waze, Spotify (só enquanto a barra não for personalizada; a escolha do usuário sempre vence) | `Home.kt` (`dockFavorites`) via `scripts/apply-fiesta.py` | São os apps que ele usa; saem as sugestões genéricas YouTube/WhatsApp/Chrome. Rádio FM continua no painel de mídia original |
+| 4 | Tema limpo (Tesla) como padrão; NFS vira legado | `fiesta/Themes.kt`, `fiesta/FiestaUi.kt`, `fiesta/FiestaPrefs.kt` | A v2 pesada estilo NFS foi rejeitada em 10/12/2026 |
+| 5 | `apply-fiesta.py` reduzido de 7 para 3 pontos no `Home.kt`; não esconde mais a home nem renderiza o `FiestaNav` em tela cheia | `scripts/apply-fiesta.py` | Preservar visual e comportamento originais ao máximo |
+| 6 | Workflow de build local atualizado para rodar o `apply-fiesta.py` (idêntico a `docs/workflow-v2-build-apk.yml`) | `.github/workflows/build-apk.yml` | Sem isso o build remoto gera a versão antiga; subir exige aprovação do Abraão |
+
+Propostas que exigiriam mudança grande (NÃO feitas): voltar a ligar as
+telas próprias do módulo `fiesta/` (home Fiesta, Jarvis em tela cheia,
+diagnóstico próprio, câmera de ré própria) como navegação principal;
+cluster digital estilo Tesla em tela cheia; minimapa/player próprios na
+home. O código dessas telas continua no módulo e compilando, sem ser a
+tela inicial.
+
+### Inventário das funções do LiteDash original (1.11.3, commit a03f3d7)
+
+Conferido no upstream local: fora o `Home.kt` (3 pontos acima) e a cópia
+do módulo `fiesta/`, nenhum arquivo do LiteDash foi alterado ou removido.
+
+| Função original | Presente? | Observação para a central do Fiesta (Android 9, 4 GB) |
+| --- | --- | --- |
+| Launcher/home com widgets, até 5 páginas, fundos, cartões de vidro | Sim | É a home que continua aparecendo; 1024×600 é suportado |
+| Designs de um toque (6 estilos) + design próprio | Sim | Sem alteração |
+| Navegação offline OpenStreetMap (43 países), rota volta a volta, carro 3D no mapa | Sim | Precisa baixar o mapa da região; sem internet na central, baixar antes |
+| Mapa ao vivo, bússola, nome da rua, fundo de mapa na home | Sim | Depende de GPS da central |
+| Escâner OBD2 ELM327 Bluetooth/BLE/Wi-Fi/USB (Oficina) | Sim | O ELM327 Mini dele é Bluetooth clássico; validar no carro |
+| Códigos de falha (DTC) explicados e apagar, monitores, gráficos ao vivo, 0–100, viagens | Sim | Freeze frame (modo 02) o próprio LiteDash não lê |
+| TPMS (USB, Bluetooth ou de fábrica por OBD) | Sim | Só funciona com kit/sensores; o Fiesta não tem, fica desligado |
+| Rádio FM de fábrica (TopWay, NWD, Hengchen) + rádio por internet | Sim | Depende do chip de rádio da Essgoo ser um dos suportados; confirmar no carro |
+| Música USB própria, Bluetooth com capa, Spotify/YouTube Music | Sim | Spotify precisa do app instalado/logado na central |
+| Velocímetros e medidores (OBD/GPS): velocidade, RPM, temperatura, combustível, bateria, turbo | Sim | Turbo não se aplica ao Fiesta Rocam aspirado |
+| Carro 3D (catálogo de 26 modelos, cores, giro 360°) | Sim | Modelo exato do Fiesta pode não estar no catálogo; é cosmético |
+| Android Auto/CarPlay a um toque (Zlink, AutoKit, CarLink, Open Headunit) | Sim | Caminho dele é o Zlink já instalado; testar no carro |
+| Barra de apps personalizável, mandos de volante, dia/noite, tela dividida | Sim | Mandos de volante dependem da fiação/CAN da central |
+| 23 idiomas (es/en incluídos, resto baixa do app) | Sim | Português baixa de dentro do app; precisa de internet uma vez |
+| LiteDash Connect (app do celular, QR/código) | Sim | Opcional; depende de conta/rede |
+| Atualizador próprio (variante GitHub, SHA-256) | Sim | Só na variante `github`; a da Play atualiza pela loja |
+
+Requisito do LiteDash: Android 6.0+ (`minSdk 23`), então o Android 9 real
+da Essgoo atende; ele é feito para rodar até em central de 1 GB, então os
+4 GB dela estão folgados. Funções que dependem de hardware que a central
+pode não ter (TPMS, rádio FM de fábrica, mandos de volante, GPS) continuam
+presentes e desligadas por padrão — não foram removidas.

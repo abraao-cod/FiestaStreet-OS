@@ -20,7 +20,7 @@ class FiestaPrefs(context: Context) {
         get() = prefs.getBoolean("fiesta_mode", true)
         set(value) = prefs.edit().putBoolean("fiesta_mode", value).apply()
 
-    /** Tema visual: NFS (principal) ou Tesla limpo. */
+    /** Tema visual: Tesla limpo (padrão) ou NFS (legado). */
     var theme: FiestaTheme
         get() = runCatching { FiestaTheme.valueOf(prefs.getString("theme", null) ?: "") }
             .getOrDefault(FiestaThemes.DEFAULT)
