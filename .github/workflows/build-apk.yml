@@ -1,103 +1,76 @@
----
-# FiestaStreet-OS — Build APK no GitHub Actions (v2 — integração ligada)
-#
-# O que este workflow faz:
-#   1. Baixa este repositório (módulo fiesta/ + scripts/ + docs).
-#   2. Baixa o LiteDash 1.11.3 (base GPL-3.0, Irving Guerra) na hora do build.
-#      O código-fonte do LiteDash NÃO vive neste repositório: ele é grande
-#      demais para o push via conector (limite de 2.000 arquivos / 16 MiB).
-#   3. Roda scripts/apply-fiesta.py: copia fiesta/*.kt para dentro do
-#      projeto LiteDash clonado E liga as telas do FiestaStreet-OS ao
-#      Home.kt do LiteDash (tela inicial, Jarvis, Diagnóstico, mapa,
-#      música, câmera de ré, histórico de viagens, alerta de temperatura).
-#   4. Compila com JDK 17 + Android SDK plataforma 37.
-#   5. Publica o APK gerado como artefato do workflow para download.
-#
-# Como aplicar esta versão: o push de workflow pela API do GitHub é
-# bloqueado (403) para esta integração, então cole este arquivo no editor
-# web em https://github.com/abraao-cod/FiestaStreet-OS/blob/main/.github/workflows/build-apk.yml
-# (botão de lápis / "Edit this file") e faça commit direto na main.
-# Depois, o push na main dispara o build sozinho.
-#
-# Como rodar: GitHub > Actions > Build APK > Run workflow.
-# Ver docs/BUILD-APK-GITHUB-ACTIONS.md e o README para o passo a passo.
-#
-# Limitação conhecida (honesta): a compilação local nesta VM não funciona
-# (o daemon do Gradle não consegue se comunicar aqui); a verificação de
-# compilação é o próprio GitHub Actions. Se o build falhar, o log do step
-# "Compilar APK (release)" diz onde.
-
 name: Build APK
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ["v*"]
     paths:
       - "fiesta/**"
       - "scripts/**"
+      - "carro-rocam/**"
+      - "fiesta-version.txt"
       - ".github/workflows/build-apk.yml"
       - "README.md"
       - "docs/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     name: Compilar APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
-
     steps:
       - name: Baixar o FiestaStreet-OS
         uses: actions/checkout@v4
-
-      - name: Baixar o LiteDash 1.11.3 (base GPL-3.0)
+      - name: Baixar o LiteDash 1.11.3
         run: |
           git clone https://github.com/IrvingGuerra/litedash.git litedash
           cd litedash
-          git checkout a03f3d7 || echo "Commit a03f3d7 não encontrado; usando a main."
+          git checkout a03f3d7 || echo "Commit a03f3d7 nao encontrado; usando a main."
           git rev-parse HEAD
-          git log --oneline -1
-
-      - name: Aplicar integração FiestaStreet-OS
-        run: |
-          python3 scripts/apply-fiesta.py litedash
-
+      - name: Aplicar integracao FiestaStreet-OS
+        run: python3 scripts/apply-fiesta.py litedash
       - name: Configurar JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Configurar Android SDK (pré-instalado no runner)
+      - name: Configurar Android SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls "$ANDROID_HOME/platforms" || true
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;35.0.0" || echo "SDK 37 já instalado ou indisponível, seguindo com o SDK do runner."
-
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;35.0.0" || echo "SDK ja instalado ou indisponivel."
+      - name: Preparar assinatura fixa (secrets)
+        env:
+          FIESTA_KEYSTORE_B64: ${{ secrets.FIESTA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$FIESTA_KEYSTORE_B64" ]; then
+            echo "$FIESTA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fiesta.keystore"
+            echo "LITEDASH_STORE_FILE=$RUNNER_TEMP/fiesta.keystore" >> "$GITHUB_ENV"
+          else
+            echo "AVISO: secret ausente; assinatura debug efemera."
+          fi
       - name: Compilar APK (release)
         id: build-release
         working-directory: litedash
         continue-on-error: true
+        env:
+          LITEDASH_STORE_PASSWORD: ${{ secrets.FIESTA_STORE_PASSWORD }}
+          LITEDASH_KEY_ALIAS: ${{ secrets.FIESTA_KEY_ALIAS }}
+          LITEDASH_KEY_PASSWORD: ${{ secrets.FIESTA_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleGithubRelease --stacktrace --no-daemon
-
-      - name: Compilar APK (debug, só se o release falhar)
+      - name: Compilar APK (debug, so se o release falhar)
         if: steps.build-release.outcome == 'failure'
         working-directory: litedash
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleGithubDebug --stacktrace --no-daemon
-
       - name: Listar APKs gerados
-        run: |
-          find litedash/app/build/outputs/apk -name "*.apk" -type f || echo "Nenhum APK encontrado."
-
+        run: find litedash/app/build/outputs/apk -name "*.apk" -type f
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
         with:
@@ -107,3 +80,13 @@ jobs:
             litedash/app/build/outputs/apk/github/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publicar Release (so em tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          APK=$(find litedash/app/build/outputs/apk/github/release -name "*.apk" | head -1)
+          cp "$APK" "litedash-$VERSION.apk"
+          sha256sum "litedash-$VERSION.apk" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" "litedash-$VERSION.apk" SHA256SUMS.txt --title "FiestaStreet-OS $VERSION" --notes "Atualizacao do FiestaStreet-OS. Na multimidia: Ajustes, Sistema, Atualizacoes." || gh release upload "$GITHUB_REF_NAME" "litedash-$VERSION.apk" SHA256SUMS.txt --clobber
