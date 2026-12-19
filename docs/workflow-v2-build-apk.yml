@@ -33,15 +33,18 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ["v*"]
     paths:
       - "fiesta/**"
       - "scripts/**"
+      - "carro-rocam/**"
+      - "fiesta-version.txt"
       - ".github/workflows/build-apk.yml"
       - "README.md"
       - "docs/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -81,10 +84,30 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;35.0.0" || echo "SDK 37 já instalado ou indisponível, seguindo com o SDK do runner."
 
+      # Assinatura fixa (atualização por cima na multimídia): keystore
+      # guardado como secret do GitHub, nunca no código. Sem os secrets,
+      # cai na assinatura debug efêmera do runner e a atualização por
+      # cima falha por assinatura diferente. Ver docs/ATUALIZACAO.md.
+      - name: Preparar assinatura fixa (secrets)
+        env:
+          FIESTA_KEYSTORE_B64: ${{ secrets.FIESTA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$FIESTA_KEYSTORE_B64" ]; then
+            echo "$FIESTA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fiesta.keystore"
+            echo "LITEDASH_STORE_FILE=$RUNNER_TEMP/fiesta.keystore" >> "$GITHUB_ENV"
+            echo "Assinatura fixa ativa."
+          else
+            echo "AVISO: secret FIESTA_KEYSTORE_B64 ausente; assinatura debug efêmera."
+          fi
+
       - name: Compilar APK (release)
         id: build-release
         working-directory: litedash
         continue-on-error: true
+        env:
+          LITEDASH_STORE_PASSWORD: ${{ secrets.FIESTA_STORE_PASSWORD }}
+          LITEDASH_KEY_ALIAS: ${{ secrets.FIESTA_KEY_ALIAS }}
+          LITEDASH_KEY_PASSWORD: ${{ secrets.FIESTA_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleGithubRelease --stacktrace --no-daemon
@@ -109,3 +132,19 @@ jobs:
             litedash/app/build/outputs/apk/github/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Release pro atualizador do app encontrar (tag vX.Y.Z = fiesta-version.txt).
+      # O atualizador procura litedash-X.Y.Z.apk (ou qualquer .apk) + SHA256SUMS.txt.
+      - name: Publicar Release (só em tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          APK=$(find litedash/app/build/outputs/apk/github/release -name "*.apk" | head -1)
+          cp "$APK" "litedash-$VERSION.apk"
+          sha256sum "litedash-$VERSION.apk" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" "litedash-$VERSION.apk" SHA256SUMS.txt \
+            --title "FiestaStreet-OS $VERSION" \
+            --notes "Atualização do FiestaStreet-OS. Na multimídia: Ajustes > Sistema > Atualizações." \
+            || gh release upload "$GITHUB_REF_NAME" "litedash-$VERSION.apk" SHA256SUMS.txt --clobber

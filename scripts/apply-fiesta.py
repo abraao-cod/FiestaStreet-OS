@@ -144,6 +144,29 @@ def main() -> int:
         print("apply-fiesta: AVISO: carro-rocam/pacote.b64 não encontrado; "
               "APK sai sem o pacote do carro.", file=sys.stderr)
 
+    # 1c. Atualizador: apontar pro repo do Abraão (senão o app se
+    # atualizaria pro LiteDash puro e perderia os ajustes) e versionar
+    # a nossa build (fiesta-version.txt, sempre crescente a cada release;
+    # o versionCode é calculado do nome pelo próprio LiteDash).
+    gradle_path = litedash / "app" / "build.gradle.kts"
+    gradle = gradle_path.read_text(encoding="utf-8")
+    old_url = "https://api.github.com/repos/IrvingGuerra/litedash/releases?per_page=20"
+    new_url = "https://api.github.com/repos/abraao-cod/FiestaStreet-OS/releases?per_page=20"
+    if old_url in gradle:
+        gradle_path.write_text(gradle.replace(old_url, new_url), encoding="utf-8")
+        print("apply-fiesta: UPDATES_URL apontado para abraao-cod/FiestaStreet-OS.")
+    elif new_url not in gradle:
+        return fail("UPDATES_URL não encontrado em app/build.gradle.kts")
+    version = (repo_root / "fiesta-version.txt").read_text(encoding="utf-8").strip()
+    version_path = litedash / "version.properties"
+    version_text = version_path.read_text(encoding="utf-8")
+    import re as _re
+    version_text, n = _re.subn(r"VERSION_NAME=.*", f"VERSION_NAME={version}", version_text)
+    if n != 1:
+        return fail("VERSION_NAME não encontrado em version.properties")
+    version_path.write_text(version_text, encoding="utf-8")
+    print(f"apply-fiesta: versão da build FiestaStreet-OS = {version}")
+
     # 2. Liga o Home.kt (3 pontos pequenos; ver PATCHES).
     home_path = litedash / HOME_REL
     if not home_path.is_file():
