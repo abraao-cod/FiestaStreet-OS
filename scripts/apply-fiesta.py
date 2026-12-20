@@ -270,7 +270,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         PANELS_REL,
         "TileTypes.SPEEDOMETER, TileTypes.GAUGE, TileTypes.TIRES, TileTypes.WORKSHOP, TileTypes.TRIP)),",
         "TileTypes.SPEEDOMETER, TileTypes.GAUGE, TileTypes.TIRES, TileTypes.WORKSHOP, TileTypes.TRIP,\n"
-        "        TileTypes.FIESTA_MINIMAP, TileTypes.FIESTA_FUEL, TileTypes.FIESTA_ANIMALS, TileTypes.FIESTA_INDICATORS)),",
+        "        TileTypes.FIESTA_MINIMAP, TileTypes.FIESTA_FUEL, TileTypes.FIESTA_ANIMALS, TileTypes.FIESTA_INDICATORS,\n"
+        "        TileTypes.FIESTA_CLUSTER, TileTypes.FIESTA_GAUGES, TileTypes.FIESTA_GLOW)),",
     ),
     (
         PANELS_REL,
@@ -416,6 +417,76 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
                     rotate(arrowDegrees, Offset.Zero) { drawPath(arrow, ARROW_BODY) }
                 }
             }""",
+    ),
+
+    # 11. Biblioteca (20/12/2026): pecas adaptadas de projetos open
+    #     source permitidos (docs/BIBLIOTECA.md, docs/THIRD-PARTY.md):
+    #     cluster (RoadOS MIT), medidores (OBD Dashboard Apache/Redline
+    #     GPL) e brilho de movimento (Open Car Project Apache-2.0).
+    #     Pecas nativas da grade, grupo Seu carro, como as da secao 9.
+    (
+        MODEL_REL,
+        '    const val TIRES = "tires"',
+        '    const val TIRES = "tires"\n'
+        '    // FiestaStreet-OS: biblioteca de pecas reaproveitaveis.\n'
+        '    const val FIESTA_CLUSTER = "fiesta_cluster"\n'
+        '    const val FIESTA_GAUGES = "fiesta_gauges"\n'
+        '    const val FIESTA_GLOW = "fiesta_glow"',
+    ),
+    (
+        TILES_REL,
+        "    TileSpec(TileTypes.TIRES, R.string.tile_tires, SizeLimits(2, 2), 4 to 4, R.string.tile_tires_help),",
+        "    TileSpec(TileTypes.TIRES, R.string.tile_tires, SizeLimits(2, 2), 4 to 4, R.string.tile_tires_help),\n"
+        "    // FiestaStreet-OS: biblioteca, tamanhos iniciais como as vizinhas.\n"
+        "    TileSpec(TileTypes.FIESTA_CLUSTER, R.string.tile_fiesta_cluster, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_cluster_help),\n"
+        "    TileSpec(TileTypes.FIESTA_GAUGES, R.string.tile_fiesta_gauges, SizeLimits(4, 2), 8 to 4, R.string.tile_fiesta_gauges_help),\n"
+        "    TileSpec(TileTypes.FIESTA_GLOW, R.string.tile_fiesta_glow, SizeLimits(4, 2), 6 to 4, R.string.tile_fiesta_glow_help),",
+    ),
+    (
+        HOME_REL,
+        "import com.irvingguerra.litedash.core.ui.Icons",
+        "import com.irvingguerra.litedash.core.ui.Icons\n"
+        "import com.fiestastreetos.fiesta.FiestaClusterTile\n"
+        "import com.fiestastreetos.fiesta.FiestaGaugesTile\n"
+        "import com.fiestastreetos.fiesta.FiestaMotionGlowTile",
+    ),
+    (
+        HOME_REL,
+        "        TileTypes.TIRES -> TiresTile(d, showCar = p.flag(WidgetFlags.CAR), onOpen = actions.onTires, onSettings = { actions.onPanel(Panel.TiresSettings) })",
+        "        TileTypes.TIRES -> TiresTile(d, showCar = p.flag(WidgetFlags.CAR), onOpen = actions.onTires, onSettings = { actions.onPanel(Panel.TiresSettings) })\n"
+        "        TileTypes.FIESTA_CLUSTER -> FiestaClusterTile(d)\n"
+        "        TileTypes.FIESTA_GAUGES -> FiestaGaugesTile(d)\n"
+        "        TileTypes.FIESTA_GLOW -> FiestaMotionGlowTile(d)",
+    ),
+    (
+        PANELS_REL,
+        "    TileTypes.WORKSHOP -> Icons.engine",
+        "    TileTypes.WORKSHOP -> Icons.engine\n"
+        "    TileTypes.FIESTA_CLUSTER -> Icons.tachometer\n"
+        "    TileTypes.FIESTA_GAUGES -> Icons.speed\n"
+        "    TileTypes.FIESTA_GLOW -> Icons.road",
+    ),
+    (
+        STRINGS_REL,
+        '    <string name="tile_tires">Llantas</string>',
+        '    <string name="tile_tires">Llantas</string>\n'
+        '    <string name="tile_fiesta_cluster">Cluster</string>\n'
+        '    <string name="tile_fiesta_cluster_help">RPM no arco, velocidade digital e combustível segmentado.</string>\n'
+        '    <string name="tile_fiesta_gauges">Medidores do motor</string>\n'
+        '    <string name="tile_fiesta_gauges_help">Arrefecimento, voltagem, acelerador e carga do motor.</string>\n'
+        '    <string name="tile_fiesta_glow">Brilho de movimento</string>\n'
+        '    <string name="tile_fiesta_glow_help">Velocidade com borda que acende ao acelerar e frear.</string>',
+    ),
+    (
+        STRINGS_EN_REL,
+        '    <string name="tile_tires">Tires</string>',
+        '    <string name="tile_tires">Tires</string>\n'
+        '    <string name="tile_fiesta_cluster">Cluster</string>\n'
+        '    <string name="tile_fiesta_cluster_help">RPM arc, digital speed and segmented fuel.</string>\n'
+        '    <string name="tile_fiesta_gauges">Engine gauges</string>\n'
+        '    <string name="tile_fiesta_gauges_help">Coolant, voltage, throttle and engine load.</string>\n'
+        '    <string name="tile_fiesta_glow">Motion glow</string>\n'
+        '    <string name="tile_fiesta_glow_help">Speed with a border that lights up on acceleration and braking.</string>',
     ),
 
 ]

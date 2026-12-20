@@ -363,3 +363,25 @@ mas fora do estilo desejado (referência PopkaMaps).
   nenhuma rota desenhada. Próxima curva no topo da peça, velocidade
   embaixo. Continua peça nativa ajustável, sem HUD fixo.
 - **Mantidos**: movimento, dados reais, peças salvando, pastilha.
+
+### Biblioteca de peças reaproveitáveis (1.11.10)
+
+Decisão do Abraão em 20/12/2026: usar os projetos open source
+permitidos (RoadOS MIT, Open Car Project Apache-2.0, Astra H/Kabina/
+Redline GPL-3.0, RevScope Apache-2.0, MapLibre BSD-2, Ferrostar BSD-3,
+OBD Dashboard Apache-2.0, OBD2 Reader MIT, PopkaStudio MIT) e organizar
+uma biblioteca pra colocar no código. Fechados (Dashwheel, CarWebGuru,
+AGAMA, FCC, Dudu) só referência visual, nada copiado.
+
+- Catálogo por categoria (minimapa, velocímetros, medidores, OBD2,
+  grade/widgets, luzes, temas/glow, navegação) com origem, licença,
+  componente, esforço e prioridade: docs/BIBLIOTECA.md. Créditos:
+  docs/THIRD-PARTY.md.
+- Primeira leva como peças nativas (Adicionar widget → Seu carro):
+  Cluster (arco RPM estilo RoadOS ArcGaugeView + combustível segmentado
+  SegmentedBarView), Medidores do motor (arcos de arrefecimento/
+  voltagem/acelerador/carga, referência OBD Dashboard/Redline) e
+  Brilho de movimento (conceito motion glow do Open Car Project:
+  verde acelerando, vermelho freando, azul constante).
+- Sem HUD fixo, todos os temas, 1024×600 horizontal, dados reais do
+  barramento do LiteDash, sem leitura = "—". Fila P1/P2/P3 no catálogo.

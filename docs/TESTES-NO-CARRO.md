@@ -197,3 +197,16 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 4. Com guia interna ativa (rota no LiteDash): rota verde brilhante no
    minimapa e próxima curva no topo da peça; sem guia, sem rota fingida.
 5. Peças continuam arrastáveis/redimensionáveis e salvando ao fechar.
+
+## Teste 10 — Biblioteca, primeira leva (1.11.10)
+
+1. Adicionar widget → Seu carro: aparecem Cluster, Medidores do motor
+   e Brilho de movimento, além das peças anteriores.
+2. Adicionar as 3, mover/redimensionar, fechar e reabrir: salvou.
+3. Sem OBD: Cluster e Medidores mostram "—"/sem leitura, nada inventado.
+4. Com ELM327: arco de RPM acompanha o giro (vermelho perto de
+   5.500 rpm), combustível segmentado bate com o nível, medidores
+   acompanham arrefecimento/voltagem/acelerador/carga.
+5. Brilho de movimento: parado sem brilho; acelerando borda verde;
+   freando borda vermelha; constante azul discreto.
+6. Trocar temas claro/escuro: peças acompanham, sem bloco destoante.
