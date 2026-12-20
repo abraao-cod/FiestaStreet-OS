@@ -1,6 +1,8 @@
 package com.fiestastreetos.fiesta
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -20,28 +23,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingguerra.litedash.Dependencies
 import com.irvingguerra.litedash.core.vehicle.Signal
 import com.irvingguerra.litedash.core.vehicle.watch
 import com.irvingguerra.litedash.rememberLightsNight
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
- * Modelo do Fiesta Rocam 2014 sedan do Abraão, desenhado em Canvas (arte
- * própria, sem copiar o CarWebGuru nem o catálogo do LiteDash).
- *
- * Por que perfil lateral: é o único ângulo que mostra farol (frente, à
- * direita) E lanterna de freio (traseira, à esquerda) ao mesmo tempo.
- * O catálogo 3D do LiteDash é feito de renders WebP em pacotes baixados
- * (giro 360°); gerar um pacote Rocam equivalente exigiria renderizar o
- * carro em dezenas de ângulos, então este modelo entra como camada
- * pequena sobre a home original, sem substituir o carro do catálogo.
+ * Modelo do Fiesta Rocam 2014 sedan do Abraão sobre a home: o render
+ * real do pacote (carro-rocam/pacote, quadro de repouso giro/03.webp,
+ * 3/4 frente esquerda), o mesmo carro que gira no catálogo do LiteDash.
+ * Nada de desenho em Canvas: se o render ainda não estiver instalado
+ * (primeira abertura, pacote copiando), nenhum carro é desenhado.
  *
  * Farol: usa o detector do próprio LiteDash ([rememberLightsNight]):
  * ele aprende qual ajuste do sistema muda quando o farol liga (sinal
@@ -49,7 +51,8 @@ import kotlinx.coroutines.delay
  * Ajustes → Aparência → "Quando é noite?" → Luces del auto, e já
  * conhece de fábrica o ILL das centrais NWD. Toque no carro alterna
  * manual: automático → ligado → desligado (fallback se a central não
- * expuser o sinal).
+ * expuser o sinal). O brilho entra sobre o render nas posições do
+ * quadro 03 em carro-rocam/pacote/luzes.json (normalizadas 0..1).
  *
  * Freio: não há PID OBD padrão de pedal. Como o CarWebGuru, usa a
  * derivada da velocidade (Signal.SPEED, OBD PID 0x0D ou GPS, o que o
@@ -70,14 +73,41 @@ object BrakeLight {
 
 private enum class HeadlightMode { AUTO, ON, OFF }
 
+// Posições normalizadas (0..1) no quadro de repouso giro/03.webp,
+// de carro-rocam/pacote/luzes.json. Frente aponta pra esquerda:
+// faróis à esquerda, lanterna à direita.
+private val HEADLIGHT_SPOTS = listOf(0.18f to 0.53f, 0.09f to 0.55f)
+private val TAILLIGHT_SPOTS = listOf(0.91f to 0.52f)
+
 @Composable
 fun FiestaCarModel(d: Dependencies, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val detected = rememberLightsNight(d.prefs)
     var mode by remember { mutableStateOf(HeadlightMode.AUTO) }
     val headlights = when (mode) {
         HeadlightMode.ON -> true
         HeadlightMode.OFF -> false
         HeadlightMode.AUTO -> detected == true
+    }
+
+    // Render real do pacote instalado (mesma pasta que o LiteDash lê).
+    // Na primeira abertura o pacote pode ainda estar copiando, então
+    // tenta por alguns segundos; sem arquivo, não desenha carro nenhum.
+    val render by produceState<ImageBitmap?>(initialValue = null, context) {
+        val file = File(
+            context.filesDir,
+            "cars/ford-fiesta-rocam-sedan-2014/giro/03.webp",
+        )
+        repeat(20) {
+            val bitmap = withContext(Dispatchers.IO) {
+                if (file.isFile) BitmapFactory.decodeFile(file.absolutePath) else null
+            }
+            if (bitmap != null) {
+                value = bitmap.asImageBitmap()
+                return@produceState
+            }
+            delay(500)
+        }
     }
 
     // Luz de freio pela derivada da velocidade.
@@ -121,8 +151,59 @@ fun FiestaCarModel(d: Dependencies, modifier: Modifier = Modifier) {
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Canvas(Modifier.size(width = 230.dp, height = 92.dp)) {
-            drawRocam(headlights, braking)
+        // Render 1140x600 (proporção 1.9): 230dp de largura, ~121dp de altura.
+        Box(Modifier.size(width = 230.dp, height = 121.dp)) {
+            val image = render
+            if (image != null) {
+                Image(
+                    bitmap = image,
+                    contentDescription = "Fiesta Rocam",
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.FillBounds,
+                )
+                if (headlights || braking) {
+                    Canvas(Modifier.matchParentSize()) {
+                        if (headlights) {
+                            for ((x, y) in HEADLIGHT_SPOTS) {
+                                val center = Offset(size.width * x, size.height * y)
+                                val radius = size.width * 0.09f
+                                drawCircle(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            Color(0xFFFFE9A8).copy(alpha = 0.85f),
+                                            Color(0xFFFFE9A8).copy(alpha = 0.25f),
+                                            Color.Transparent,
+                                        ),
+                                        center = center,
+                                        radius = radius,
+                                    ),
+                                    radius = radius,
+                                    center = center,
+                                )
+                            }
+                        }
+                        if (braking) {
+                            for ((x, y) in TAILLIGHT_SPOTS) {
+                                val center = Offset(size.width * x, size.height * y)
+                                val radius = size.width * 0.08f
+                                drawCircle(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            Color(0xFFFF2A1A).copy(alpha = 0.85f),
+                                            Color(0xFFFF2A1A).copy(alpha = 0.30f),
+                                            Color.Transparent,
+                                        ),
+                                        center = center,
+                                        radius = radius,
+                                    ),
+                                    radius = radius,
+                                    center = center,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
         FiestaText(
             text = when (mode) {
@@ -136,120 +217,4 @@ fun FiestaCarModel(d: Dependencies, modifier: Modifier = Modifier) {
             color = Color(0xFFB9C2CC),
         )
     }
-}
-
-private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
-
-// Silhueta do Fiesta Rocam sedan (perfil, frente à direita), caixa 460x184.
-// Traços próprios: teto alto e curto, porta-malas marcado, farol grande
-// varrido pra trás e lanterna alta na coluna — assinatura do Rocam.
-private object Rocam {
-    val body = path(
-        "M18 138 C15 118 22 100 40 94 L96 88 C116 58 148 38 196 34 " +
-            "C244 30 292 40 320 60 L384 80 C422 88 446 100 448 116 " +
-            "C449 130 442 140 428 143 L404 145 A40 40 0 1 0 324 145 " +
-            "L146 145 A40 40 0 1 0 66 145 L34 144 C24 143 19 142 18 138 Z",
-    )
-    val glass = path(
-        "M124 86 C142 60 168 46 202 43 C240 40 280 48 304 64 L316 76 " +
-            "C262 82 182 86 124 86 Z",
-    )
-    val wheels = listOf(106f, 364f)
-    const val WHEEL_Y = 145f
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRocam(
-    headlights: Boolean,
-    braking: Boolean,
-) {
-    val s = size.width / 460f
-    withTransformScale(s) {
-        // Feixe do farol (atrás do carro, saindo pra direita).
-        if (headlights) {
-            val beam = Path().apply {
-                moveTo(438f, 104f)
-                lineTo(460f, 92f)
-                lineTo(460f, 132f)
-                lineTo(438f, 118f)
-                close()
-            }
-            drawPath(
-                beam,
-                Brush.horizontalGradient(
-                    listOf(Color(0xFFFFE9A8).copy(alpha = 0.55f), Color.Transparent),
-                    startX = 438f, endX = 460f,
-                ),
-            )
-            drawCircle(Color(0xFFFFE9A8).copy(alpha = 0.35f), 26f, Offset(436f, 108f))
-        }
-        // Brilho do freio (atrás, saindo pra esquerda).
-        if (braking) {
-            drawCircle(Color(0xFFFF2A1A).copy(alpha = 0.40f), 30f, Offset(24f, 104f))
-        }
-
-        // Sombra no chão.
-        drawOval(
-            Color.Black.copy(alpha = 0.45f),
-            topLeft = Offset(20f, 168f),
-            size = androidx.compose.ui.geometry.Size(420f, 14f),
-        )
-        // Carroceria prata.
-        drawPath(Rocam.body, Color(0xFFC9CED4))
-        drawPath(
-            Rocam.body,
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.35f),
-                    Color.Transparent,
-                    Color.Black.copy(alpha = 0.28f),
-                ),
-                startY = 32f, endY = 150f,
-            ),
-        )
-        drawPath(Rocam.body, Color.White.copy(alpha = 0.18f), style = Stroke(1.2f))
-        // Vidros.
-        drawPath(Rocam.glass, Color(0xFF14181D))
-        drawPath(Rocam.glass, Color.White.copy(alpha = 0.10f), style = Stroke(1f))
-        // Linha da porta e maçanetas (detalhe mínimo, legível de longe).
-        drawLine(Color.Black.copy(alpha = 0.25f), Offset(214f, 86f), Offset(214f, 140f), 1.4f)
-        drawLine(Color.Black.copy(alpha = 0.25f), Offset(300f, 84f), Offset(300f, 140f), 1.4f)
-
-        // Farol grande varrido (assinatura do Rocam).
-        val headlamp = path("M398 92 C420 96 438 104 442 112 C430 118 408 116 396 108 Z")
-        drawPath(
-            headlamp,
-            if (headlights) Color(0xFFFFF3C4) else Color(0xFFD8DEE6),
-        )
-        drawPath(headlamp, Color.Black.copy(alpha = 0.30f), style = Stroke(1.2f))
-
-        // Lanterna traseira alta.
-        val taillight = path("M22 96 C34 94 44 98 46 106 C40 114 28 116 21 112 Z")
-        drawPath(
-            taillight,
-            if (braking) Color(0xFFFF2A1A) else Color(0xFF8E1420),
-        )
-        drawPath(taillight, Color.Black.copy(alpha = 0.30f), style = Stroke(1.2f))
-
-        // Rodas.
-        for (cx in Rocam.wheels) {
-            val c = Offset(cx, Rocam.WHEEL_Y)
-            drawCircle(Color(0xFF14181D), 38f, c)
-            drawCircle(Color(0xFF2A2E34), 34f, c)
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(Color(0xFFEEF0F2), Color(0xFF9AA2AB)),
-                    Offset(cx - 6f, Rocam.WHEEL_Y - 8f), 44f,
-                ),
-                22f, c,
-            )
-            drawCircle(Color(0xFF5A626C), 6f, c)
-        }
-    }
-}
-
-private inline fun androidx.compose.ui.graphics.drawscope.DrawScope.withTransformScale(
-    s: Float,
-    block: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
-) {
-    withTransform({ scale(s, s, pivot = Offset.Zero) }) { block() }
 }
