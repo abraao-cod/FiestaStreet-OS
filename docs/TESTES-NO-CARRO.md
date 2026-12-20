@@ -110,3 +110,40 @@ Luz de freio (andando, passageiro observando):
    3 km/h em até 1,5 s, velocidade acima de 8 km/h, mínimo 0,9 s aceso.
    Se piscar à toa, subir DROP_KMH pra 4–5; se demorar a acender, baixar
    pra 2. Anotar o comportamento pra calibrar.
+
+## Teste 6 — HUD da vista do carro em movimento (v1.11.7, 19/12/2026)
+
+Aprovado pelo Abraão ("Perfeito bora fazer"): minimapa neon circular,
+indicadores, velocímetro de animais, bomba rotativa e widget de música
+**só na vista do carro em movimento em tela grande** (tocar na peça Estrada
+pra abrir em grande). A home não muda além da pastilha da 1.11.6.
+
+1. Abrir a vista da via em grande: Rocam de costas, estrada se movendo
+   proporcional à velocidade (parado = parada), minimapa circular no topo
+   central com o mapa vivo real, indicadores no topo direito, animais no
+   canto inferior esquerdo com digital no centro, bomba no centro inferior
+   alternando Autonomia → Consumo médio → Instantâneo a cada 3 s com
+   pontinhos, música no canto inferior direito com anterior/pausar/próxima.
+2. Sem ELM327/GPS: bomba mostra "sem leitura", digital "—", minimapa em
+   modo Livre (sem rota fingida). Com navegação ativa (Maps/Waze/guia), a
+   próxima curva aparece na pílula do minimapa.
+3. Personalizar: segurar a peça Estrada → personalizar → "Elementos do
+   Fiesta": cada elemento tem mostrar/ocultar, tamanho P/M/G e posição
+   (6 âncoras), salvo na hora no dado da peça, como os outros widgets.
+   Conferir que ocultar/mover reflete na vista em grande e persiste ao
+   reabrir o app. Limite: os elementos não são peças soltas da grade da
+   home (não dá pra arrastar célula a célula como um widget); posição é
+   por âncora e tamanho é P/M/G.
+4. Temas: trocar Design claro ↔ escuro e conferir que painéis/textos
+   acompanham o tema (superfície/borda/texto do tema). O minimapa é neon
+   escuro nos dois, de propósito (estilo PopkaMaps aprovado).
+5. Ângulos: girar o Rocam com o dedo na home e em Ajustes → Seu carro,
+   com farol ligado e freando: brilho de farol/lanterna em cada quadro
+   conforme luzes.json. Quadro 02 (frente) não tem lanterna e 06 (trás)
+   não tem farol — sem brilho inventado nesses. Posições são estimativas
+   visuais: anotar onde o brilho não bate no farol/lanterna de verdade.
+6. Indicadores: arrefecimento azul normal, âmbar ≥105 °C, vermelho
+   piscando >110 °C; farol azul ligado; acima de 5 km/h com farol
+   desligado (ILL aprendido) aparece "Ligue o farol" com som/voz a cada
+   30 s, some ao ligar ou baixar a velocidade. Check engine só com código
+   de falha lido. Sem ABS, sem Jarvis.

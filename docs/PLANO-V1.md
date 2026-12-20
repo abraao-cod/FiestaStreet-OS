@@ -216,3 +216,48 @@ da via, que já movimenta a estrada com a velocidade; traseira é o quadro
 `rememberLightsNight` (sinal ILL). Sem modelo escolhido, o Rocam é
 pré-selecionado; a escolha do usuário sempre vence. Como o carro é o
 modelo nativo, acompanha tema claro/escuro automaticamente.
+
+### HUD da vista do carro em movimento (v1.11.7, 19/12/2026)
+
+Aprovado pelo Abraão no WhatsApp ("Perfeito bora fazer"), com dois
+requisitos seguintes: tudo ajustável como os ícones do sistema, e servir
+pra todos os temas e todos os ângulos do carro.
+
+- **Onde**: só na vista da via (Road.kt) em tela grande e ao vivo
+  (≥700×400 dp, sem demoKmh): peça pequena da home, prévia de personalizar
+  e tela dividida não mostram o HUD. Home inalterada além da 1.11.6.
+- **Minimapa**: mapa vivo real do LiteDash (LiveMap exposto por patch
+  mínimo em MapTile.kt como FiestaLiveMapCircle), look neon escuro
+  (heading-up, zoom perto, paleta custom azul), recortado em círculo.
+  Próxima curva só com instrução de navegação ativa; senão modo Livre.
+  Pausa fora da tela é a do próprio LiveMap (LocalHomeCovered).
+- **Estrada/farol/freio**: os nativos + FiestaRoadLights (ILL +
+  derivada de velocidade), inalterados.
+- **Bomba**: alterna a cada 3 s Autonomia → Consumo médio → Instantâneo,
+  com pontinhos. Autonomia só com nível real PID 0x2F e consumo médio da
+  sessão (integra velocidade × vazão); sem dado, "sem leitura".
+- **Animais**: ponteiro + digital reais, escala árvore→guepardo com nomes
+  escritos (sem emoji e sem asset de animais; desenhos vetoriais decentes
+  não cabem sem asset — limite reportado).
+- **Música**: sessão que o LiteDash já lê (d.music): capa, título/artista,
+  progresso, anterior/pausar/próxima funcionais pela mesma API do widget
+  nativo, sem permissão nova.
+- **Indicadores/alertas**: arrefecimento azul/âmbar ≥105/vermelho
+  piscando >110 °C, farol azul pelo ILL, "Ligue o farol" acima de 5 km/h
+  com farol desligado (só com ILL aprendido), check engine pelos DTCs do
+  relatório. Sem ABS, sem Jarvis.
+- **Personalização no mecanismo nativo**: configuração no dado da peça
+  Estrada (campo `fiesta=` do RoadLook, junto de speed/trip/tires),
+  editada no painel nativo de personalizar a Estrada (GaugePanel):
+  mostrar/ocultar, tamanho P/M/G e posição em 6 âncoras por elemento,
+  padrão aprovado não se escreve. Limite: não são peças soltas da grade
+  (sem arrastar célula a célula nem redimensionar livre); âncora+tamanho.
+- **Temas**: painéis, bordas e textos usam LocalColors do tema
+  (claro/escuro); minimapa neon escuro nos dois, de propósito; ícones de
+  alerta mantêm cor semântica (azul/âmbar/vermelho) nos dois temas.
+- **Ângulos**: FiestaCarLights desenha farol/lanterna nos 8 quadros do
+  giro (home e Ajustes → Seu carro, via camada `lights` nova no
+  CarTurntable), posições de luzes.json por quadro. Cobertura: farol nos
+  quadros 00,01,02,03,04,05,07 (06 trás: nenhum); lanterna em
+  00,01,03,04,05,06,07 (02 frente: nenhuma). Posições estimadas
+  visualmente, calibrar no carro.

@@ -139,3 +139,75 @@ private fun rememberBraking(d: Dependencies): Boolean {
     }
     return braking
 }
+
+/**
+ * Posições de farol/lanterna por quadro do giro (carro-rocam/pacote/
+ * luzes.json, estimadas visualmente; calibrar no carro). Quadro sem farol
+ * ou sem lanterna visível = lista vazia, sem brilho inventado:
+ * 02 (frente) não tem lanterna; 06 (trás) não tem farol.
+ */
+private val FRAME_HEADLIGHTS: List<List<Pair<Float, Float>>> = listOf(
+    listOf(0.90f to 0.52f),
+    listOf(0.82f to 0.52f, 0.91f to 0.54f),
+    listOf(0.36f to 0.56f, 0.64f to 0.56f),
+    listOf(0.18f to 0.53f, 0.09f to 0.55f),
+    listOf(0.08f to 0.52f),
+    listOf(0.09f to 0.57f),
+    emptyList(),
+    listOf(0.91f to 0.57f),
+)
+private val FRAME_TAILLIGHTS: List<List<Pair<Float, Float>>> = listOf(
+    listOf(0.08f to 0.50f),
+    listOf(0.10f to 0.50f),
+    emptyList(),
+    listOf(0.91f to 0.52f),
+    listOf(0.92f to 0.50f),
+    listOf(0.82f to 0.55f, 0.93f to 0.55f),
+    listOf(0.35f to 0.58f, 0.65f to 0.58f),
+    listOf(0.18f to 0.57f, 0.07f to 0.57f),
+)
+
+/**
+ * Luzes do Rocam em qualquer ângulo do giro (home/Ajustes, CarTurntable):
+ * farol aceso pelo ILL e lanterna de freio pela derivada de velocidade,
+ * nas posições do quadro [frame] (0..7). Só chamar para o pacote do Rocam.
+ */
+@Composable
+fun FiestaCarLights(d: Dependencies, frame: Int, modifier: Modifier = Modifier) {
+    val headlights = rememberLightsNight(d.prefs) == true
+    val braking = rememberBraking(d)
+    if (!headlights && !braking) return
+    val f = ((frame % 8) + 8) % 8
+    Canvas(modifier.fillMaxSize()) {
+        if (headlights) {
+            for ((x, y) in FRAME_HEADLIGHTS[f]) {
+                val center = Offset(size.width * x, size.height * y)
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color(0xFFFFE9A8).copy(alpha = 0.85f), Color.Transparent),
+                        center,
+                        size.width * 0.055f,
+                    ),
+                    radius = size.width * 0.055f,
+                    center = center,
+                )
+                drawCircle(Color(0xFFFFF3C4), size.width * 0.014f, center)
+            }
+        }
+        if (braking) {
+            for ((x, y) in FRAME_TAILLIGHTS[f]) {
+                val center = Offset(size.width * x, size.height * y)
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color(0xFFFF2A1A).copy(alpha = 0.85f), Color.Transparent),
+                        center,
+                        size.width * 0.055f,
+                    ),
+                    radius = size.width * 0.055f,
+                    center = center,
+                )
+                drawCircle(Color(0xFFFF2A1A), size.width * 0.014f, center)
+            }
+        }
+    }
+}

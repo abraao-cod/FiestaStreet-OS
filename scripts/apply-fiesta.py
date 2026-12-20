@@ -40,6 +40,12 @@ EXPECTED_COMMIT = "a03f3d7"
 HOME_REL = "app/src/main/java/com/irvingguerra/litedash/Home.kt"
 APP_REL = "app/src/main/java/com/irvingguerra/litedash/LiteDashApp.kt"
 ROAD_REL = "app/src/main/java/com/irvingguerra/litedash/Road.kt"
+MAP_REL = "app/src/main/java/com/irvingguerra/litedash/MapTile.kt"
+GAUGE_STYLES_REL = "app/src/main/java/com/irvingguerra/litedash/GaugeStyles.kt"
+GAUGE_PANEL_REL = "app/src/main/java/com/irvingguerra/litedash/GaugePanel.kt"
+CAR_IMAGE_REL = "feature/car/src/main/java/com/irvingguerra/litedash/feature/car/CarImage.kt"
+HOME_CAR_REL = "app/src/main/java/com/irvingguerra/litedash/HomeCar.kt"
+CAR_SETTINGS_REL = "app/src/main/java/com/irvingguerra/litedash/CarSettings.kt"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
 MARKER = "FiestaStreet-OS: ajuste pequeno sobre a home original"
 
@@ -111,6 +117,7 @@ EXTRA_PATCHES = [
         "import com.irvingguerra.litedash.feature.obd.ObdState",
         "import com.irvingguerra.litedash.feature.obd.ObdState\n"
         "import com.fiestastreetos.fiesta.FiestaCarPackage\n"
+        "import com.fiestastreetos.fiesta.FiestaRoadHud\n"
         "import com.fiestastreetos.fiesta.FiestaRoadLights",
     ),
     (
@@ -120,7 +127,178 @@ EXTRA_PATCHES = [
         "                // FiestaStreet-OS: farol (ILL) e luz de freio sobre a traseira do Rocam.\n"
         "                if (pkg.id == FiestaCarPackage.CAR_ID) FiestaRoadLights(d)",
     ),
+
+    # 3. Road.kt: HUD do computador de bordo só na vista do carro em
+    #    movimento em tela grande e ao vivo (nunca na peça pequena da home
+    #    nem na prévia de personalizar). Personalização vem do dado da peça
+    #    Estrada (look.fiesta), editada no painel nativo.
+    (
+        ROAD_REL,
+        """        if (!obdOn && !gps) {
+            Box(Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) {
+                Button(stringResource(R.string.tap_to_enable), ask, primary = true)
+            }
+        }""",
+        """        if (!obdOn && !gps) {
+            Box(Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) {
+                Button(stringResource(R.string.tap_to_enable), ask, primary = true)
+            }
+        }
+        // FiestaStreet-OS: HUD aprovado (minimapa circular, indicadores,
+        // velocímetro de animais, bomba rotativa, música) só nesta vista
+        // em tela grande; a home não muda.
+        if (live && maxWidth >= 700.dp && maxHeight >= 400.dp) {
+            FiestaRoadHud(d, look.fiesta)
+        }""",
+    ),
+    # 4. MapTile.kt: expõe o mapa vivo real pro minimapa circular do HUD
+    #    (mesmo LiveMap, look neon escuro, sem overlay de cartões).
+    (
+        MAP_REL,
+        """@Composable
+private fun rememberMapLook(d: Dependencies): MapLook {
+    val raw = d.prefs.mapLook
+    return remember(raw) { MapLook.parse(raw.orEmpty()) }
+}""",
+        """@Composable
+private fun rememberMapLook(d: Dependencies): MapLook {
+    val raw = d.prefs.mapLook
+    return remember(raw) { MapLook.parse(raw.orEmpty()) }
+}
+
+/** FiestaStreet-OS: mapa vivo real pro minimapa circular da vista do carro. */
+@Composable
+fun FiestaLiveMapCircle(d: Dependencies, modifier: Modifier = Modifier) {
+    LiveMap(
+        d,
+        MapLook(
+            orientation = MapOrientation.HEADING,
+            zoom = MapZoom.NEAR,
+            style = MapStyle.DARK,
+            palette = MapPalettes.CUSTOM,
+            custom = 0x0A2A4A,
+        ),
+        modifier,
+        ownCamera = true,
+        overlay = false,
+    )
+}""",
+    ),
+    # 5. GaugeStyles.kt: campo fiesta no RoadLook (dado da peça Estrada),
+    #    no mesmo espírito de speed/trip/tires. Padrão não se escreve.
+    (
+        GAUGE_STYLES_REL,
+        """data class RoadLook(
+    val speed: RoadSpeed = RoadSpeed.TEXT,
+    val gauge: GaugeLook = GaugeLook(),
+    val trip: Set<RoadTrip> = DEFAULT_TRIP,
+    val tires: Boolean? = null,
+) {""",
+        """data class RoadLook(
+    val speed: RoadSpeed = RoadSpeed.TEXT,
+    val gauge: GaugeLook = GaugeLook(),
+    val trip: Set<RoadTrip> = DEFAULT_TRIP,
+    val tires: Boolean? = null,
+    /** FiestaStreet-OS: elementos do HUD da vista do carro (ver FiestaHudConfig). */
+    val fiesta: String = "",
+) {""",
+    ),
+    (
+        GAUGE_STYLES_REL,
+        """            trip.takeIf { it != DEFAULT_TRIP }?.let { t -> "$TRIP=" + RoadTrip.entries.filter { it in t }.joinToString(",") { it.stored } },""",
+        """            trip.takeIf { it != DEFAULT_TRIP }?.let { t -> "$TRIP=" + RoadTrip.entries.filter { it in t }.joinToString(",") { it.stored } },
+            fiesta.takeIf { it.isNotEmpty() }?.let { "$FIESTA=$it" },""",
+    ),
+    (
+        GAUGE_STYLES_REL,
+        """    companion object {
+        private const val SPEED = "speed"
+        private const val TRIP = "trip" """.rstrip(),
+        """    companion object {
+        private const val SPEED = "speed"
+        private const val TRIP = "trip"
+        private const val FIESTA = "fiesta" """.rstrip(),
+    ),
+    (
+        GAUGE_STYLES_REL,
+        """                tires = TileTires.parse(data),
+            )""",
+        """                tires = TileTires.parse(data),
+                fiesta = parts.firstOrNull { it.startsWith("$FIESTA=") }?.removePrefix("$FIESTA=") ?: "",
+            )""",
+    ),
+    # 6. GaugePanel.kt: controles dos elementos do Fiesta no painel nativo
+    #    de personalizar a Estrada (antes do return de speed != GAUGE).
+    (
+        GAUGE_PANEL_REL,
+        "import com.irvingguerra.litedash.feature.dashboard.TileTypes",
+        "import com.irvingguerra.litedash.feature.dashboard.TileTypes\n"
+        "import com.fiestastreetos.fiesta.FiestaRoadCustomize",
+    ),
+    (
+        GAUGE_PANEL_REL,
+        """                        // Solo el número u oculta: no hay velocímetro que personalizar.
+                        if (roadLook.speed != RoadSpeed.GAUGE) return@Column""",
+        """                        // FiestaStreet-OS: mostrar/ocultar, tamanho e posição
+                        // dos elementos novos, salvos no dado da peça.
+                        FiestaRoadCustomize(roadLook.fiesta) { setRoad(roadLook.copy(fiesta = it)) }
+                        // Solo el número u oculta: no hay velocímetro que personalizar.
+                        if (roadLook.speed != RoadSpeed.GAUGE) return@Column""",
+    ),
+    # 7. CarImage.kt: camada de luzes sobre o giro (qualquer ângulo), sem
+    #    o módulo do carro conhecer o Fiesta: quem chama passa o desenho.
+    (
+        CAR_IMAGE_REL,
+        """    wheels: (@Composable (spots: () -> WheelSpots) -> Unit)? = null,
+    spin: Boolean = false,
+) {""",
+        """    wheels: (@Composable (spots: () -> WheelSpots) -> Unit)? = null,
+    spin: Boolean = false,
+    /** FiestaStreet-OS: luzes sobre o quadro mostrado (índice do giro). */
+    lights: (@Composable (frame: Int) -> Unit)? = null,
+) {""",
+    ),
+    (
+        CAR_IMAGE_REL,
+        """        CarLayersImage(repo, p, frames[frame], paint, widthPx, Modifier, onReady, onShown = { shown = frames.indexOf(it) })""",
+        """        CarLayersImage(repo, p, frames[frame], paint, widthPx, Modifier, onReady, onShown = { shown = frames.indexOf(it) })
+        lights?.invoke(shown)""",
+    ),
+    # 8. HomeCar.kt + CarSettings.kt: luzes do Rocam em todos os ângulos.
+    (
+        HOME_CAR_REL,
+        "import com.irvingguerra.litedash.feature.dashboard.TileTypes",
+        "import com.irvingguerra.litedash.feature.dashboard.TileTypes\n"
+        "import com.fiestastreetos.fiesta.FiestaCarLights\n"
+        "import com.fiestastreetos.fiesta.FiestaCarPackage",
+    ),
+    (
+        HOME_CAR_REL,
+        """            { m -> CarTurntable(d.cars, p, d.prefs.carPaint, m, d.prefs.carAngle, { d.prefs.carAngle = it }, onReady, wheels, spin) }""",
+        """            { m ->
+                CarTurntable(
+                    d.cars, p, d.prefs.carPaint, m, d.prefs.carAngle, { d.prefs.carAngle = it }, onReady, wheels, spin,
+                    lights = if (p.id == FiestaCarPackage.CAR_ID) ({ frame -> FiestaCarLights(d, frame) }) else null,
+                )
+            }""",
+    ),
+    (
+        CAR_SETTINGS_REL,
+        "import com.irvingguerra.litedash.feature.car.PaintFinish",
+        "import com.irvingguerra.litedash.feature.car.PaintFinish\n"
+        "import com.fiestastreetos.fiesta.FiestaCarLights\n"
+        "import com.fiestastreetos.fiesta.FiestaCarPackage",
+    ),
+    (
+        CAR_SETTINGS_REL,
+        """                CarTurntable(cars, pkg, prefs.carPaint, Modifier.fillMaxWidth().fillMaxHeight(0.72f), prefs.carAngle, { prefs.carAngle = it })""",
+        """                CarTurntable(
+                    cars, pkg, prefs.carPaint, Modifier.fillMaxWidth().fillMaxHeight(0.72f), prefs.carAngle, { prefs.carAngle = it },
+                    lights = if (pkg.id == FiestaCarPackage.CAR_ID) ({ frame -> FiestaCarLights(d, frame) }) else null,
+                )""",
+    ),
 ]
+
 
 
 def fail(msg: str) -> "SystemExit":

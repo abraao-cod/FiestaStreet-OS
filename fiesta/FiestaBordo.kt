@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +37,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingguerra.litedash.Dependencies
+import com.irvingguerra.litedash.FiestaLiveMapCircle
+import com.irvingguerra.litedash.core.ui.LocalColors
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -46,7 +49,7 @@ import kotlinx.coroutines.delay
 /**
  * Computador de bordo do FiestaStreet-OS (decisão do Abraão em 19/12/2026).
  *
- * Camada sobre a home original do LiteDash, sem esconder as funções dele:
+ * Peças do HUD da vista do carro em movimento (ver FiestaRoadHud.kt):
  * indicadores por ícone (arrefecimento azul normal / âmbar aos 105 °C /
  * vermelho acima de 110 °C, check engine, farol pelo sinal ILL), bomba de
  * gasolina alternando autonomia, consumo médio e instantâneo a cada 3 s,
@@ -59,15 +62,30 @@ import kotlinx.coroutines.delay
 private val BordoBlue = Color(0xFF35A7FF)
 private val BordoAmber = Color(0xFFFFB020)
 private val BordoRed = Color(0xFFFF3B30)
-private val BordoPanel = Color(0xE6111B2A)
-private val BordoBorder = Color(0xFF35506E)
-private val BordoMuted = Color(0xFFA9BCD2)
+// Painéis seguem o tema do LiteDash (claro/escuro): superfície e borda do
+// tema, nunca um bloco escuro fixo destoando em tema claro.
+@Composable private fun bordoPanel() = LocalColors.current.surface.copy(alpha = 0.94f)
+@Composable private fun bordoBorder() = LocalColors.current.line
+@Composable private fun bordoMuted() = LocalColors.current.textMuted
+@Composable private fun bordoText() = LocalColors.current.text
 
 @Composable
 fun FiestaCoolantIcon(tempC: Int?, modifier: Modifier = Modifier) {
+    // Vermelho piscando acima de 110 °C (0,5 s aceso / 0,5 s apagado).
+    var blinkOn by remember { mutableStateOf(true) }
+    LaunchedEffect(tempC) {
+        if (tempC != null && tempC > FiestaConfig.COOLANT_ALERT_C) {
+            while (true) {
+                delay(500L)
+                blinkOn = !blinkOn
+            }
+        } else {
+            blinkOn = true
+        }
+    }
     val color = when {
-        tempC == null -> BordoMuted
-        tempC > FiestaConfig.COOLANT_ALERT_C -> BordoRed
+        tempC == null -> bordoMuted()
+        tempC > FiestaConfig.COOLANT_ALERT_C -> if (blinkOn) BordoRed else BordoRed.copy(alpha = 0.25f)
         tempC >= FiestaConfig.COOLANT_WARN_C -> BordoAmber
         else -> BordoBlue
     }
@@ -123,7 +141,7 @@ fun FiestaHeadlightIcon(on: Boolean, alert: Boolean = false, modifier: Modifier 
     val color = when {
         alert -> BordoAmber
         on -> BordoBlue
-        else -> BordoMuted.copy(alpha = 0.45f)
+        else -> bordoMuted().copy(alpha = 0.45f)
     }
     Canvas(modifier.size(width = 52.dp, height = 34.dp)) {
         val w = size.width
@@ -184,8 +202,8 @@ fun FiestaIndicators(
     Row(
         modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(BordoPanel)
-            .border(1.dp, BordoBorder, RoundedCornerShape(999.dp))
+            .background(bordoPanel())
+            .border(1.dp, bordoBorder(), RoundedCornerShape(999.dp))
             .clickable(onClick = onOpenObd)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -196,7 +214,7 @@ fun FiestaIndicators(
             (tempC?.toString() ?: "—") + "°",
             size = 18.sp,
             color = when {
-                tempC == null -> BordoMuted
+                tempC == null -> bordoMuted()
                 tempC > FiestaConfig.COOLANT_ALERT_C -> BordoRed
                 tempC >= FiestaConfig.COOLANT_WARN_C -> BordoAmber
                 else -> Color(0xFF8FD0FF)
@@ -228,17 +246,17 @@ fun FiestaFuelRotator(
             page = (page + 1) % 3
         }
     }
-    val fmt = { v: Float? -> v?.let { String.format(Locale("pt", "BR"), "%.1f", it) } ?: "—" }
+    val fmt = { v: Float? -> v?.let { String.format(Locale("pt", "BR"), "%.1f km/l", it) } ?: "sem leitura" }
     val (label, value) = when (page) {
-        0 -> "Autonomia" to (rangeKm?.let { "${it.roundToInt()} km" } ?: "— km")
-        1 -> "Consumo médio" to (fmt(avgKmPerLiter) + " km/l")
-        else -> "Instantâneo" to (fmt(instantKmPerLiter) + " km/l")
+        0 -> "Autonomia" to (rangeKm?.let { "${it.roundToInt()} km" } ?: "sem leitura")
+        1 -> "Consumo médio" to fmt(avgKmPerLiter)
+        else -> "Instantâneo" to fmt(instantKmPerLiter)
     }
     Row(
         modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(BordoPanel)
-            .border(1.dp, BordoBorder, RoundedCornerShape(16.dp))
+            .background(bordoPanel())
+            .border(1.dp, bordoBorder(), RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -246,7 +264,7 @@ fun FiestaFuelRotator(
         FiestaFuelIcon()
         Column {
             FiestaText(label, size = 12.sp, color = Color(0xFFFFD978), bold = true)
-            FiestaText(value, size = 22.sp, color = Color.White, bold = true)
+            FiestaText(value, size = 22.sp, color = bordoText(), bold = true)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 for (i in 0..2) {
                     Box(
@@ -261,21 +279,24 @@ fun FiestaFuelRotator(
     }
 }
 
-private data class AnimalMark(val kmh: Int, val emoji: String)
+private data class AnimalMark(val kmh: Int, val name: String)
 
+// Escala da foto de referência do Abraão, em km/h. Sem asset de animais
+// decentes em Compose, os nomes vão escritos na escala (como na prévia
+// aprovada), sem emoji.
 private val AnimalMarks = listOf(
-    AnimalMark(0, "🌳"),
-    AnimalMark(10, "🐌"),
-    AnimalMark(30, "🐢"),
-    AnimalMark(50, "🐰"),
-    AnimalMark(70, "🦃"),
-    AnimalMark(90, "🚶"),
-    AnimalMark(110, "🐻"),
-    AnimalMark(130, "🐐"),
-    AnimalMark(150, "🐶"),
-    AnimalMark(170, "🦘"),
-    AnimalMark(185, "🐴"),
-    AnimalMark(200, "🐆"),
+    AnimalMark(0, "árvore"),
+    AnimalMark(2, "caracol"),
+    AnimalMark(8, "tartaruga"),
+    AnimalMark(25, "coelho"),
+    AnimalMark(40, "peru"),
+    AnimalMark(60, "humano"),
+    AnimalMark(80, "urso"),
+    AnimalMark(100, "cabra"),
+    AnimalMark(120, "cachorro"),
+    AnimalMark(140, "canguru"),
+    AnimalMark(160, "cavalo"),
+    AnimalMark(180, "guepardo"),
 )
 
 /**
@@ -284,21 +305,22 @@ private val AnimalMarks = listOf(
  */
 @Composable
 fun AnimalSpeedometer(speedKmh: Float?, modifier: Modifier = Modifier) {
-    val speed = (speedKmh ?: 0f).coerceIn(0f, 200f)
+    val speed = (speedKmh ?: 0f).coerceIn(0f, 180f)
+    val tickColor = bordoText()
     Box(
         modifier
             .width(252.dp)
             .height(150.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(BordoPanel.copy(alpha = 0.88f))
-            .border(1.dp, BordoBorder, RoundedCornerShape(16.dp)),
+            .background(bordoPanel())
+            .border(1.dp, bordoBorder(), RoundedCornerShape(16.dp)),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val cx = size.width / 2f
             val cy = size.height * 0.92f
             val r = size.width * 0.42f
             for (mark in AnimalMarks) {
-                val ang = PI - PI * mark.kmh / 200.0
+                val ang = PI - PI * mark.kmh / 180.0
                 val inner = Offset(
                     cx + (r * 0.82f * cos(ang)).toFloat(),
                     cy - (r * 0.82f * sin(ang)).toFloat(),
@@ -307,9 +329,9 @@ fun AnimalSpeedometer(speedKmh: Float?, modifier: Modifier = Modifier) {
                     cx + (r * cos(ang)).toFloat(),
                     cy - (r * sin(ang)).toFloat(),
                 )
-                drawLine(Color.White, inner, outer, 3f)
+                drawLine(tickColor, inner, outer, 3f)
             }
-            val ang = PI - PI * speed / 200.0
+            val ang = PI - PI * speed / 180.0
             drawLine(
                 Color(0xFFFFAA28),
                 Offset(cx, cy),
@@ -323,13 +345,15 @@ fun AnimalSpeedometer(speedKmh: Float?, modifier: Modifier = Modifier) {
         }
         // Animais ao redor da escala.
         for (mark in AnimalMarks) {
-            val ang = PI - PI * mark.kmh / 200.0
+            val ang = PI - PI * mark.kmh / 180.0
             val x = 126 + (112 * cos(ang)).toFloat()
             val y = 138 - (112 * sin(ang)).toFloat()
             FiestaText(
-                mark.emoji,
-                size = 17.sp,
-                modifier = Modifier.offset(x = (x - 12).dp, y = (y - 12).dp),
+                mark.name,
+                size = 10.sp,
+                color = Color(0xFFFFD978),
+                bold = true,
+                modifier = Modifier.offset(x = (x - 24).dp, y = (y - 8).dp),
             )
         }
         Column(
@@ -339,7 +363,7 @@ fun AnimalSpeedometer(speedKmh: Float?, modifier: Modifier = Modifier) {
             FiestaText(
                 speedKmh?.roundToInt()?.toString() ?: "—",
                 size = 34.sp,
-                color = Color.White,
+                color = bordoText(),
                 bold = true,
             )
             FiestaText("km/h", size = 13.sp, color = Color(0xFF8FD0FF), bold = true)
@@ -347,29 +371,40 @@ fun AnimalSpeedometer(speedKmh: Float?, modifier: Modifier = Modifier) {
     }
 }
 
-/** Minimapa neon circular, no lugar do círculo. */
+/**
+ * Minimapa neon circular, só na vista do carro em movimento: é o mapa vivo
+ * real do LiteDash (GPS + teselas offline/online) recortado em círculo, via
+ * [FiestaLiveMapCircle]. A próxima curva só entra com navegação ativa
+ * (instrução do Maps/Waze ou da guia interna); sem navegação, modo Livre,
+ * sem fingir rota. Pausa fora da tela é a do próprio LiveMap
+ * (LocalHomeCovered) e o desenho é o vetorial em cache do LiteDash.
+ */
 @Composable
-fun FiestaCircularMinimap(homeSet: Boolean, speedKmh: Float?, modifier: Modifier = Modifier) {
+fun FiestaCircularMinimap(d: Dependencies, speedKmh: Float?, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(154.dp)
             .clip(CircleShape)
             .border(2.dp, Color(0xFF35D0FF), CircleShape),
     ) {
-        FiestaMinimap(homeSet = homeSet, onClick = {}, modifier = Modifier.fillMaxSize())
+        FiestaLiveMapCircle(d, Modifier.fillMaxSize())
+        val instruction = d.navigation.instruction
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 14.dp)
+                .padding(bottom = 12.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(Color(0xE608101C))
                 .padding(horizontal = 10.dp, vertical = 3.dp),
         ) {
             FiestaText(
-                (speedKmh?.roundToInt()?.toString() ?: "—") + " km/h",
-                size = 12.sp,
+                instruction?.let { listOf(it.title, it.text).filter { t -> t.isNotBlank() }.joinToString(" · ") }
+                    ?.takeIf { it.isNotBlank() }
+                    ?: ((speedKmh?.roundToInt()?.toString() ?: "—") + " km/h"),
+                size = 11.sp,
                 color = Color.White,
                 bold = true,
+                maxLines = 1,
             )
         }
     }
@@ -383,13 +418,13 @@ fun FiestaMusicWidget(d: Dependencies, modifier: Modifier = Modifier) {
         modifier
             .width(254.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(BordoPanel)
-            .border(1.dp, BordoBorder, RoundedCornerShape(16.dp))
+            .background(bordoPanel())
+            .border(1.dp, bordoBorder(), RoundedCornerShape(16.dp))
             .padding(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF23344D)),
+                Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(LocalColors.current.surfaceHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 val art = song?.artwork
@@ -407,14 +442,14 @@ fun FiestaMusicWidget(d: Dependencies, modifier: Modifier = Modifier) {
                 FiestaText(
                     song?.title ?: "Nada tocando",
                     size = 15.sp,
-                    color = Color.White,
+                    color = bordoText(),
                     bold = true,
                     maxLines = 1,
                 )
                 FiestaText(
                     song?.artist?.takeIf { it.isNotBlank() } ?: (song?.app ?: "Toque para abrir a música"),
                     size = 12.sp,
-                    color = BordoMuted,
+                    color = bordoMuted(),
                     maxLines = 1,
                 )
                 val duration = song?.durationMs ?: 0L
@@ -426,7 +461,7 @@ fun FiestaMusicWidget(d: Dependencies, modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .height(5.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(Color(0xFF2A3A52)),
+                        .background(LocalColors.current.line),
                 ) {
                     Box(
                         Modifier
@@ -454,11 +489,11 @@ private fun MusicButton(label: String, modifier: Modifier = Modifier, onClick: (
         modifier
             .height(40.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF17263A))
+            .background(LocalColors.current.surfaceHigh)
             .border(1.dp, Color(0xFF35D0FF), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        FiestaText(label, size = 17.sp, color = Color.White, bold = true)
+        FiestaText(label, size = 17.sp, color = bordoText(), bold = true)
     }
 }
