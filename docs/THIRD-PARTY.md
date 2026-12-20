@@ -28,6 +28,16 @@ AGAMA, FCC Launcher e Dudu Auto (fechados; só referência visual).
   Apache-2.0 / GPL-3.0.
   https://github.com/tomjanke/adv990de_obd2_dashboard ·
   https://github.com/lionblaze55/redline/
+- **RoadOS** — também o conceito do gráfico ao vivo de telemetria
+  (`LiveTelemetryChartView`), reescrito em Compose em
+  `fiesta/FiestaBiblioteca2Tiles.kt` (peça Gráfico ao vivo). MIT.
+- **Redline** — referência dos gauges configuráveis (`Gauges.kt`) e
+  do banner de alertas (`AlertBanner.kt`) para as peças Medidor
+  configurável e Alertas (desenho nosso). GPL-3.0.
+  https://github.com/lionblaze55/redline/
+- **Open Car Project** — também o conceito de detecção de curva
+  (`core/pure/turn/`) no brilho lateral da peça Brilho de movimento.
+  Apache License 2.0.
 - **PopkaStudio / PopkaMaps** — conceito do minimapa neon circular
   (fundo escuro, rota verde, seta branca), implementado sobre o mapa
   vivo do LiteDash. MIT.

@@ -418,3 +418,26 @@ verde, seta branca) e nome FiestaStreet-OS.
   <versão>" com crédito "Base LiteDash (GPL-3.0)".
 - applicationId NÃO mudou (com.irvingguerra.litedash): atualização
   por cima e configurações preservadas.
+
+### Tela inicial pronta "Fiesta" + biblioteca P1 (1.11.13)
+
+O Abraão não viu as mudanças porque as peças novas não aparecem
+sozinhas. Correção: Design novo **Fiesta**, primeiro da galeria e
+padrão de instalação limpa (FACTORY_DESIGN), já montado em 1024×600
+horizontal (grade de plantilla 10×5, sem buracos): minimapa neon,
+bomba, indicadores e alertas à esquerda; Rocam na estrada no centro
+com brilho de movimento embaixo; cluster, velocímetro de animais e
+medidores (faixa compacta) à direita. Tudo peça nativa
+arrastável/redimensionável. Quem já tem layout não perde nada: só
+muda se escolher o Design na galeria (com Deshacer). Prévia:
+docs/preview-popkamaps/previa-design-fiesta-1024x600.png.
+
+Segunda leva P1 da biblioteca como peças nativas (Adicionar widget
+→ Seu carro): Gráfico ao vivo de telemetria (RoadOS MIT), Medidor
+configurável por toque com escolha salva (Redline GPL-3.0), Alertas
+de limiar generalizados — arrefecimento 105/110 °C, voltagem fora de
+11,8–15,0 V, combustível ≤15%, RPM ≥5.500 (Redline/OBD Dashboard) —
+e brilho lateral por curva na peça de movimento (Open Car Project
+Apache-2.0, taxa de giro do rumo). Gráfico e medidor configurável
+ficam na biblioteca (não couberam na tela pronta sem espremer);
+alertas entraram na tela. Dados reais; sem leitura, "—".

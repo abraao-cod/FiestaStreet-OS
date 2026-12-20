@@ -55,6 +55,8 @@ PANELS_REL = "app/src/main/java/com/irvingguerra/litedash/Panels.kt"
 STRINGS_REL = "app/src/main/res/values/strings.xml"
 STRINGS_EN_REL = "app/src/main/res/values-en/strings.xml"
 SYSTEM_SETTINGS_REL = "app/src/main/java/com/irvingguerra/litedash/SystemSettings.kt"
+DESIGNS_REL = "app/src/main/java/com/irvingguerra/litedash/Designs.kt"
+TEMPLATES_REL = "app/src/main/java/com/irvingguerra/litedash/Templates.kt"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
 MARKER = "FiestaStreet-OS: ajuste pequeno sobre a home original"
 
@@ -272,7 +274,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "TileTypes.SPEEDOMETER, TileTypes.GAUGE, TileTypes.TIRES, TileTypes.WORKSHOP, TileTypes.TRIP)),",
         "TileTypes.SPEEDOMETER, TileTypes.GAUGE, TileTypes.TIRES, TileTypes.WORKSHOP, TileTypes.TRIP,\n"
         "        TileTypes.FIESTA_MINIMAP, TileTypes.FIESTA_FUEL, TileTypes.FIESTA_ANIMALS, TileTypes.FIESTA_INDICATORS,\n"
-        "        TileTypes.FIESTA_CLUSTER, TileTypes.FIESTA_GAUGES, TileTypes.FIESTA_GLOW)),",
+        "        TileTypes.FIESTA_CLUSTER, TileTypes.FIESTA_GAUGES, TileTypes.FIESTA_GLOW,\n"
+        "        TileTypes.FIESTA_CHART, TileTypes.FIESTA_GAUGE_CONFIG, TileTypes.FIESTA_ALERTS)),",
     ),
     (
         PANELS_REL,
@@ -432,7 +435,10 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    // FiestaStreet-OS: biblioteca de pecas reaproveitaveis.\n'
         '    const val FIESTA_CLUSTER = "fiesta_cluster"\n'
         '    const val FIESTA_GAUGES = "fiesta_gauges"\n'
-        '    const val FIESTA_GLOW = "fiesta_glow"',
+        '    const val FIESTA_GLOW = "fiesta_glow"\n'
+        '    const val FIESTA_CHART = "fiesta_chart"\n'
+        '    const val FIESTA_GAUGE_CONFIG = "fiesta_gauge_config"\n'
+        '    const val FIESTA_ALERTS = "fiesta_alerts"',
     ),
     (
         TILES_REL,
@@ -441,7 +447,10 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "    // FiestaStreet-OS: biblioteca, tamanhos iniciais como as vizinhas.\n"
         "    TileSpec(TileTypes.FIESTA_CLUSTER, R.string.tile_fiesta_cluster, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_cluster_help),\n"
         "    TileSpec(TileTypes.FIESTA_GAUGES, R.string.tile_fiesta_gauges, SizeLimits(4, 2), 8 to 4, R.string.tile_fiesta_gauges_help),\n"
-        "    TileSpec(TileTypes.FIESTA_GLOW, R.string.tile_fiesta_glow, SizeLimits(4, 2), 6 to 4, R.string.tile_fiesta_glow_help),",
+        "    TileSpec(TileTypes.FIESTA_GLOW, R.string.tile_fiesta_glow, SizeLimits(4, 2), 6 to 4, R.string.tile_fiesta_glow_help),\n"
+        "    TileSpec(TileTypes.FIESTA_CHART, R.string.tile_fiesta_chart, SizeLimits(4, 2), 8 to 4, R.string.tile_fiesta_chart_help),\n"
+        "    TileSpec(TileTypes.FIESTA_GAUGE_CONFIG, R.string.tile_fiesta_gauge_config, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_gauge_config_help),\n"
+        "    TileSpec(TileTypes.FIESTA_ALERTS, R.string.tile_fiesta_alerts, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_alerts_help),",
     ),
     (
         HOME_REL,
@@ -449,7 +458,10 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "import com.irvingguerra.litedash.core.ui.Icons\n"
         "import com.fiestastreetos.fiesta.FiestaClusterTile\n"
         "import com.fiestastreetos.fiesta.FiestaGaugesTile\n"
-        "import com.fiestastreetos.fiesta.FiestaMotionGlowTile",
+        "import com.fiestastreetos.fiesta.FiestaMotionGlowTile\n"
+        "import com.fiestastreetos.fiesta.FiestaAlertsTile\n"
+        "import com.fiestastreetos.fiesta.FiestaChartTile\n"
+        "import com.fiestastreetos.fiesta.FiestaConfigGaugeTile",
     ),
     (
         HOME_REL,
@@ -457,7 +469,10 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "        TileTypes.TIRES -> TiresTile(d, showCar = p.flag(WidgetFlags.CAR), onOpen = actions.onTires, onSettings = { actions.onPanel(Panel.TiresSettings) })\n"
         "        TileTypes.FIESTA_CLUSTER -> FiestaClusterTile(d)\n"
         "        TileTypes.FIESTA_GAUGES -> FiestaGaugesTile(d)\n"
-        "        TileTypes.FIESTA_GLOW -> FiestaMotionGlowTile(d)",
+        "        TileTypes.FIESTA_GLOW -> FiestaMotionGlowTile(d)\n"
+        "        TileTypes.FIESTA_CHART -> FiestaChartTile(d)\n"
+        "        TileTypes.FIESTA_GAUGE_CONFIG -> FiestaConfigGaugeTile(d)\n"
+        "        TileTypes.FIESTA_ALERTS -> FiestaAlertsTile(d)",
     ),
     (
         PANELS_REL,
@@ -465,7 +480,10 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "    TileTypes.WORKSHOP -> Icons.engine\n"
         "    TileTypes.FIESTA_CLUSTER -> Icons.tachometer\n"
         "    TileTypes.FIESTA_GAUGES -> Icons.speed\n"
-        "    TileTypes.FIESTA_GLOW -> Icons.road",
+        "    TileTypes.FIESTA_GLOW -> Icons.road\n"
+        "    TileTypes.FIESTA_CHART -> Icons.speed\n"
+        "    TileTypes.FIESTA_GAUGE_CONFIG -> Icons.tachometer\n"
+        "    TileTypes.FIESTA_ALERTS -> Icons.engine",
     ),
     (
         STRINGS_REL,
@@ -476,7 +494,13 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_gauges">Medidores do motor</string>\n'
         '    <string name="tile_fiesta_gauges_help">Arrefecimento, voltagem, acelerador e carga do motor.</string>\n'
         '    <string name="tile_fiesta_glow">Brilho de movimento</string>\n'
-        '    <string name="tile_fiesta_glow_help">Velocidade com borda que acende ao acelerar e frear.</string>',
+        '    <string name="tile_fiesta_glow_help">Velocidade com borda que acende ao acelerar, frear e curvar.</string>\n'
+        '    <string name="tile_fiesta_chart">Gráfico ao vivo</string>\n'
+        '    <string name="tile_fiesta_chart_help">RPM, arrefecimento e velocidade dos últimos 60 segundos.</string>\n'
+        '    <string name="tile_fiesta_gauge_config">Medidor configurável</string>\n'
+        '    <string name="tile_fiesta_gauge_config_help">Um sinal em arco; toque na peça pra trocar o sinal.</string>\n'
+        '    <string name="tile_fiesta_alerts">Alertas</string>\n'
+        '    <string name="tile_fiesta_alerts_help">Arrefecimento, voltagem, combustível e RPM fora do normal.</string>',
     ),
     (
         STRINGS_EN_REL,
@@ -487,7 +511,13 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_gauges">Engine gauges</string>\n'
         '    <string name="tile_fiesta_gauges_help">Coolant, voltage, throttle and engine load.</string>\n'
         '    <string name="tile_fiesta_glow">Motion glow</string>\n'
-        '    <string name="tile_fiesta_glow_help">Speed with a border that lights up on acceleration and braking.</string>',
+        '    <string name="tile_fiesta_glow_help">Speed with a border that lights up on acceleration, braking and turns.</string>\n'
+        '    <string name="tile_fiesta_chart">Live chart</string>\n'
+        '    <string name="tile_fiesta_chart_help">RPM, coolant and speed over the last 60 seconds.</string>\n'
+        '    <string name="tile_fiesta_gauge_config">Configurable gauge</string>\n'
+        '    <string name="tile_fiesta_gauge_config_help">One signal on an arc; tap the tile to switch signals.</string>\n'
+        '    <string name="tile_fiesta_alerts">Alerts</string>\n'
+        '    <string name="tile_fiesta_alerts_help">Coolant, voltage, fuel and RPM out of range.</string>',
     ),
 
     # 12. Identidade (20/12/2026): nome FiestaStreet-OS no Sobre, com
@@ -499,6 +529,101 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '                Label("LiteDash ${BuildConfig.VERSION_NAME}", Typography.title.copy(fontSize = 30.sp), maxLines = 1)',
         '                Label("FiestaStreet-OS ${BuildConfig.VERSION_NAME}", Typography.title.copy(fontSize = 30.sp), maxLines = 1)\n'
         '                Label("Base LiteDash (GPL-3.0)", Typography.small, c.textMuted)',
+    ),
+
+    # 13. Tela inicial pronta "Fiesta" (20/12/2026): o Abraão não viu
+    #     as mudanças porque as peças novas não aparecem sozinhas.
+    #     Design novo na galeria (primeiro = padrão de instalação
+    #     limpa, FACTORY_DESIGN), já montado em 1024x600 horizontal
+    #     (grade de plantilla 10x5): minimapa neon, bomba e
+    #     indicadores à esquerda; Rocam na estrada no centro com
+    #     brilho de movimento embaixo; cluster, velocímetro de
+    #     animais e medidores à direita; alertas na faixa de baixo.
+    #     Tudo peça nativa arrastável/redimensionável depois. Quem já
+    #     tem layout NÃO perde nada: só muda se escolher o Design na
+    #     galeria (com Deshacer, como os outros Designs).
+    (
+        MODEL_REL,
+        "    DESIGN_FOREST(ScreenSize.entries.toSet()),",
+        "    DESIGN_FOREST(ScreenSize.entries.toSet()),\n"
+        "    /** Fiesta: a tela pronta do FiestaStreet-OS (estrada no centro, peças da biblioteca ao redor). */\n"
+        "    DESIGN_FIESTA(ScreenSize.entries.toSet()),",
+    ),
+    (
+        MODEL_REL,
+        "    Template.DESIGN_COLUMN, Template.DESIGN_NEON, Template.DESIGN_SAND, Template.DESIGN_FOREST,",
+        "    Template.DESIGN_COLUMN, Template.DESIGN_NEON, Template.DESIGN_SAND, Template.DESIGN_FOREST, Template.DESIGN_FIESTA,",
+    ),
+    (
+        MODEL_REL,
+        "        Template.MAP_CAR -> {",
+        """        Template.DESIGN_FIESTA -> {
+            if (!c.vertical && cols >= 9 && rows >= 4) {
+                // 1024x600: grade de plantilla 10x5. Esquerda: minimapa
+                // neon, bomba, indicadores e alertas. Centro: Rocam na
+                // estrada e brilho de movimento. Direita: cluster,
+                // animais e medidores (faixa compacta).
+                val left = maxOf(3, rnd(cols * 0.3))
+                val right = maxOf(3, rnd(cols * 0.3))
+                val mid = cols - left - right
+                place(TileTypes.FIESTA_MINIMAP, 0, 0, left, 2)
+                place(TileTypes.FIESTA_FUEL, 0, 2, left, 1)
+                place(TileTypes.FIESTA_INDICATORS, 0, 3, left, 1)
+                if (rows >= 5) place(TileTypes.FIESTA_ALERTS, 0, 4, left, rows - 4)
+                place(TileTypes.ROAD, left, 0, mid, rows - 2)
+                place(TileTypes.FIESTA_GLOW, left, rows - 2, mid, 2)
+                place(TileTypes.FIESTA_CLUSTER, left + mid, 0, right, 2)
+                place(TileTypes.FIESTA_ANIMALS, left + mid, 2, right, 2)
+                if (rows >= 5) place(TileTypes.FIESTA_GAUGES, left + mid, 4, right, rows - 4)
+            } else {
+                // Tela parada ou pequena: estrada em cima, minimapa e
+                // cluster embaixo (o que couber, sem encimar).
+                val roadH = maxOf(3, rows / 2)
+                place(TileTypes.ROAD, 0, 0, cols, roadH)
+                val half = cols / 2
+                place(TileTypes.FIESTA_MINIMAP, 0, roadH, half, rows - roadH)
+                place(TileTypes.FIESTA_CLUSTER, half, roadH, cols - half, rows - roadH)
+            }
+        }
+        Template.MAP_CAR -> {""",
+    ),
+    (
+        MODEL_REL,
+        "    Template.DESIGN_GRAPHITE, Template.DESIGN_ROUTE, Template.DESIGN_NEON, Template.DESIGN_TRACK,",
+        "    Template.DESIGN_GRAPHITE, Template.DESIGN_ROUTE, Template.DESIGN_NEON, Template.DESIGN_TRACK, Template.DESIGN_FIESTA,",
+    ),
+    (
+        DESIGNS_REL,
+        "val DESIGNS = listOf(",
+        """val DESIGNS = listOf(
+    // FiestaStreet-OS: a tela pronta do Fiesta, primeira da galeria e
+    // padrão de instalação limpa (FACTORY_DESIGN). Sem foto de fundo
+    // (resplandor do tema escuro), destaque verde da rota neon e mapa
+    // no marcador neon. Quem já tem layout só muda se escolher aqui.
+    Design(
+        "fiesta", R.string.design_fiesta, R.string.design_fiesta_tagline, Template.DESIGN_FIESTA, ThemeMode.DARK,
+        wallpaper = null, carColor = Color(0xFFC9CED4), accent = Color(0xFF22E06C),
+        mapPalette = MapPalettes.CUSTOM, mapColor = 0x0B1E3A, mapStyle = MapStyle.DARK,
+    ),""",
+    ),
+    (
+        TEMPLATES_REL,
+        "    Template.DESIGN_NEON, Template.DESIGN_SAND, Template.DESIGN_FOREST -> error(\"$p es de un Diseño\")",
+        "    Template.DESIGN_NEON, Template.DESIGN_SAND, Template.DESIGN_FOREST, Template.DESIGN_FIESTA -> error(\"$p es de un Diseño\")",
+    ),
+    (
+        STRINGS_REL,
+        '    <string name="design_graphite_tagline">Oscuro y elegante. El de fábrica.</string>',
+        '    <string name="design_fiesta">Fiesta</string>\n'
+        '    <string name="design_fiesta_tagline">Seu Rocam na estrada, com minimapa neon, cluster e medidores já montados. O de fábrica.</string>\n'
+        '    <string name="design_graphite_tagline">Oscuro y elegante.</string>',
+    ),
+    (
+        STRINGS_EN_REL,
+        '    <string name="design_graphite_tagline">Dark and refined. The default.</string>',
+        '    <string name="design_fiesta">Fiesta</string>\n'
+        '    <string name="design_fiesta_tagline">Your Rocam on the road, with neon minimap, cluster and gauges ready. The default.</string>\n'
+        '    <string name="design_graphite_tagline">Dark and refined.</string>',
     ),
 
 ]

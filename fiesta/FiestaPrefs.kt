@@ -80,6 +80,11 @@ class FiestaPrefs(context: Context) {
         get() = prefs.getBoolean("voice_alerts", true)
         set(value) = prefs.edit().putBoolean("voice_alerts", value).apply()
 
+    /** Sinal escolhido na peça Medidor configurável (índice). */
+    var gaugeSignalIndex: Int
+        get() = prefs.getInt("gauge_signal_index", 0)
+        set(value) = prefs.edit().putInt("gauge_signal_index", value).apply()
+
     // ---- Histórico de viagens (uma viagem por linha) ----
 
     private fun encode(t: TripSummary): String = listOf(

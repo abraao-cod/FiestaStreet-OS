@@ -15,13 +15,16 @@ Prioridade: **P1** próxima leva · **P2** depois · **P3** só se precisar.
 Esforço: portar para Compose/Android 9/1024×600 sobre o barramento de
 sinais do LiteDash (`Signal`/`VehicleBus`), sem segunda conexão OBD.
 
-## Já no código (primeira leva, 1.11.10)
+## Já no código (1.11.10 + P1 na 1.11.13)
 
 | Peça | Origem | Licença | Componente original | O que faz |
 |---|---|---|---|---|
 | **Cluster** (`fiesta_cluster`) | RoadOS | MIT | `roados-obd/.../ArcGaugeView.java` + `SegmentedBarView.java` | Arco de RPM 270° com zona vermelha e valor animado, velocidade digital no centro, combustível segmentado |
 | **Medidores do motor** (`fiesta_gauges`) | OBD Dashboard / Redline (referência) | Apache-2.0 / GPL-3.0 | tiles de cluster / `ui/components/Gauges.kt` | Arcos de arrefecimento, voltagem, acelerador e carga do motor |
-| **Brilho de movimento** (`fiesta_glow`) | Open Car Project | Apache-2.0 | `presentation/common/MotionGlowOverlay.kt` + `core/pure/MotionMath.kt` | Borda acende verde acelerando, vermelha freando, azul constante |
+| **Brilho de movimento** (`fiesta_glow`) | Open Car Project | Apache-2.0 | `presentation/common/MotionGlowOverlay.kt` + `core/pure/MotionMath.kt` | Borda acende verde acelerando, vermelha freando, azul constante; lateral por curva desde a 1.11.13 |
+| **Gráfico ao vivo** (`fiesta_chart`, 1.11.13) | RoadOS | MIT | `LiveTelemetryChartView.java` | Linhas de RPM/arrefecimento/velocidade, últimos 60 s |
+| **Medidor configurável** (`fiesta_gauge_config`, 1.11.13) | Redline | GPL-3.0 | `ui/components/Gauges.kt` | Arco de um sinal; toque troca, escolha salva |
+| **Alertas** (`fiesta_alerts`, 1.11.13) | Redline / OBD Dashboard | GPL-3.0 / Apache-2.0 | `ui/components/AlertBanner.kt` | Limiares: arrefecimento, voltagem, combustível, RPM |
 | Minimapa neon circular (1.11.9) | PopkaStudio (conceito) sobre mapa LiteDash | MIT / GPL-3.0 | PopkaMaps | Fundo escuro, ruas azuis, rota verde, seta branca heading-up |
 
 ## Minimapa / mapa
@@ -88,10 +91,9 @@ sinais do LiteDash (`Signal`/`VehicleBus`), sem segunda conexão OBD.
 
 ## Fila priorizada (próximas levas)
 
-1. **P1** Gráfico ao vivo de telemetria (RoadOS) como peça; gauge de
-   sinal configurável em arco (Redline); alertas de limiar
-   generalizados; glow lateral por curva (Open Car Project
-   `turn/`); simulador de ECU p/ testar peças sem carro.
+1. **P1** ~~Gráfico ao vivo, gauge configurável, alertas e glow por
+   curva~~ — feitos na 1.11.13. Resta: simulador de ECU p/ testar
+   peças sem carro.
 2. **P2** MapLibre neon vetorial offline; widget do sistema na grade;
    marcha estimada calibrada no Rocam; bússola; equalizador na música;
    cena de velocidade com Rocam; paleta de destaque.

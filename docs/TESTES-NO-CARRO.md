@@ -230,3 +230,20 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
    "Base LiteDash (GPL-3.0)".
 4. Se a central mascarar o ícone (redondo/squircle), a seta não pode
    estar cortada.
+
+## Teste 13 — Tela pronta Fiesta + biblioteca P1 (1.11.13)
+
+1. Instalar por cima: seu layout atual continua (nada é apagado).
+2. Ajustes → Designs: aplicar **Fiesta** (primeiro da galeria). A
+   tela nasce montada: minimapa neon, bomba, indicadores e alertas
+   à esquerda; Rocam na estrada no centro, brilho embaixo; cluster,
+   animais e medidores à direita. Conferir com a prévia
+   docs/preview-popkamaps/previa-design-fiesta-1024x600.png.
+3. Arrastar/redimensionar uma peça, fechar e reabrir: salvou.
+   Deshacer volta ao layout anterior.
+4. Adicionar widget → Seu carro: Gráfico ao vivo, Medidor
+   configurável e Alertas aparecem. Tocar no medidor troca o sinal
+   e a escolha fica salva ao reabrir.
+5. Dirigindo: gráfico desenha RPM/arrefecimento/velocidade reais;
+   brilho acende a borda lateral do lado da curva; alertas mostram
+   "tudo normal" ou o limiar estourado. Sem OBD, "—"/sem leitura.

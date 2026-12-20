@@ -1,5 +1,10 @@
 package com.fiestastreetos.fiesta
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -31,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingguerra.litedash.Dependencies
@@ -62,13 +69,13 @@ import kotlinx.coroutines.delay
  *   (Apache-2.0) — borda que reage a freio/aceleração; desenho nosso.
  */
 
-private val LibGreen = Color(0xFF22E06C)
-private val LibRed = Color(0xFFFF3B30)
-private val LibAmber = Color(0xFFFFB020)
-private val LibBlue = Color(0xFF35A7FF)
+internal val LibGreen = Color(0xFF22E06C)
+internal val LibRed = Color(0xFFFF3B30)
+internal val LibAmber = Color(0xFFFFB020)
+internal val LibBlue = Color(0xFF35A7FF)
 
 @Composable
-private fun LibTileCard(baseW: Float, baseH: Float, content: @Composable () -> Unit) {
+internal fun LibTileCard(baseW: Float, baseH: Float, content: @Composable () -> Unit) {
     Card(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
             val fit = minOf(maxWidth.value / baseW, maxHeight.value / baseH, 1.15f).coerceAtLeast(0.4f)
@@ -82,7 +89,7 @@ private fun LibTileCard(baseW: Float, baseH: Float, content: @Composable () -> U
  * começando em 135 graus, zona de alerta no fim da escala, valor animado.
  */
 @Composable
-private fun LibArcGauge(
+internal fun LibArcGauge(
     fraction: Float?,
     warnFrom: Float,
     accent: Color,
@@ -134,7 +141,7 @@ private fun LibArcGauge(
 
 /** Barra segmentada estilo RoadOS SegmentedBarView (combustível). */
 @Composable
-private fun LibSegmentedBar(fraction: Float?, segments: Int = 10, modifier: Modifier = Modifier) {
+internal fun LibSegmentedBar(fraction: Float?, segments: Int = 10, modifier: Modifier = Modifier) {
     val colors = LocalColors.current
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         for (i in 0 until segments) {
@@ -241,6 +248,33 @@ fun FiestaGaugesTile(d: Dependencies) {
         LibGaugeSpec("Carga motor", Signal.LOAD, 0f, 100f, 0.9f, LibBlue) { "${it.roundToInt()}%" },
     )
     val values = specs.map { d.bus.watch(it.signal) }
+    // Faixa baixa (ex.: Design Fiesta): valores em linha, sem arco espremido.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxHeight < 130.dp) {
+            Card(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    specs.forEachIndexed { i, spec ->
+                        val value = values[i]
+                        val frac = value?.let { (it - spec.min) / (spec.max - spec.min) }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            FiestaText(
+                                value?.let(spec.format) ?: "—",
+                                size = 16.sp,
+                                color = if (frac != null && frac >= spec.warnFrom) LibRed else colors.text,
+                                bold = true,
+                            )
+                            FiestaText(spec.label, size = 10.sp, color = colors.textMuted, bold = true)
+                        }
+                    }
+                }
+            }
+            return@BoxWithConstraints
+        }
+    }
     LibTileCard(300f, 150f) {
         Row(
             Modifier.size(width = 292.dp, height = 142.dp),
@@ -282,6 +316,44 @@ fun FiestaMotionGlowTile(d: Dependencies) {
     val speed = d.bus.watch(Signal.SPEED)
     val colors = LocalColors.current
     var accel by remember { mutableFloatStateOf(0f) }
+    // Brilho lateral por curva (conceito core/pure/turn do Open Car
+    // Project): taxa de giro do rumo (vetor de rotação) acende a borda
+    // do lado da curva. Sem sensor, só o brilho longitudinal.
+    val context = LocalContext.current
+    var yawRate by remember { mutableFloatStateOf(0f) }
+    DisposableEffect(context) {
+        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val rotation = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        var listener: SensorEventListener? = null
+        if (sensorManager != null && rotation != null) {
+            listener = object : SensorEventListener {
+                private val rotMatrix = FloatArray(9)
+                private val orientation = FloatArray(3)
+                private var lastHeading: Float? = null
+                private var lastAt = 0L
+                override fun onSensorChanged(event: SensorEvent) {
+                    SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
+                    SensorManager.getOrientation(rotMatrix, orientation)
+                    val heading = Math.toDegrees(orientation[0].toDouble()).toFloat()
+                    val now = System.currentTimeMillis()
+                    val last = lastHeading
+                    if (last != null && now - lastAt in 100..2000) {
+                        var delta = heading - last
+                        if (delta > 180f) delta -= 360f
+                        if (delta < -180f) delta += 360f
+                        yawRate = delta / ((now - lastAt) / 1000f)
+                    }
+                    lastHeading = heading
+                    lastAt = now
+                }
+                override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+            }
+            runCatching { sensorManager.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_UI) }
+        }
+        onDispose {
+            if (listener != null) runCatching { sensorManager?.unregisterListener(listener) }
+        }
+    }
     LaunchedEffect(Unit) {
         var lastSpeed: Float? = null
         var lastAt = System.currentTimeMillis()
@@ -311,7 +383,15 @@ fun FiestaMotionGlowTile(d: Dependencies) {
         tween(300),
         label = "motionGlow",
     )
+    // Curva: rumo girando acima de 8 graus/s com o carro andando.
+    val turning = moving && kotlin.math.abs(yawRate) >= 8f
+    val turnAlpha by animateFloatAsState(
+        if (turning) (kotlin.math.abs(yawRate) / 45f).coerceIn(0.35f, 1f) else 0f,
+        tween(300),
+        label = "turnGlow",
+    )
     Card(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -333,6 +413,8 @@ fun FiestaMotionGlowTile(d: Dependencies) {
                         !moving -> "parado"
                         accel <= -2.0f -> "freando"
                         accel >= 2.0f -> "acelerando"
+                        turning && yawRate > 0f -> "curva à direita"
+                        turning -> "curva à esquerda"
                         else -> "constante"
                     },
                     size = 13.sp,
@@ -341,6 +423,18 @@ fun FiestaMotionGlowTile(d: Dependencies) {
                 )
                 FiestaText("km/h", size = 12.sp, color = colors.textMuted, bold = true)
             }
+        }
+        // Borda lateral do lado da curva (direita: rumo crescente).
+        if (turnAlpha > 0.01f) {
+            Box(
+                Modifier
+                    .align(if (yawRate > 0f) Alignment.CenterEnd else Alignment.CenterStart)
+                    .padding(horizontal = 6.dp)
+                    .size(width = 6.dp, height = 72.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(LibBlue.copy(alpha = turnAlpha)),
+            )
+        }
         }
     }
 }
