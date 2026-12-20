@@ -41,6 +41,9 @@ HOME_REL = "app/src/main/java/com/irvingguerra/litedash/Home.kt"
 APP_REL = "app/src/main/java/com/irvingguerra/litedash/LiteDashApp.kt"
 ROAD_REL = "app/src/main/java/com/irvingguerra/litedash/Road.kt"
 MAP_REL = "app/src/main/java/com/irvingguerra/litedash/MapTile.kt"
+MAP_PALETTE_REL = "feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapPalette.kt"
+MAP_CANVAS_REL = "feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapCanvas.kt"
+MAP_FRAME_REL = "feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt"
 GAUGE_STYLES_REL = "app/src/main/java/com/irvingguerra/litedash/GaugeStyles.kt"
 GAUGE_PANEL_REL = "app/src/main/java/com/irvingguerra/litedash/GaugePanel.kt"
 CAR_IMAGE_REL = "feature/car/src/main/java/com/irvingguerra/litedash/feature/car/CarImage.kt"
@@ -151,9 +154,16 @@ private fun rememberMapLook(d: Dependencies): MapLook {
     return remember(raw) { MapLook.parse(raw.orEmpty()) }
 }
 
-/** FiestaStreet-OS: mapa vivo real pro minimapa circular da vista do carro. */
+/** FiestaStreet-OS: mapa vivo real pro minimapa circular da vista do carro.
+ * Estilo neon pedido pelo Abraão (20/12/2026, referência PopkaMaps): fundo
+ * bem escuro, ruas finas azuis, rota verde brilhante e seta branca grande.
+ * O custom 0x0B1E3A é o marcador do neon (paleta MapPalette.NEON_FIESTA,
+ * rota/seta em MapFrame com neon=true); os outros mapas não mudam. A rota
+ * é a real da guia interna do LiteDash (Driving.session); sem guia, sem
+ * rota desenhada — nada fingido. */
 @Composable
 fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = Modifier) {
+    val session = Driving.session
     LiveMap(
         d,
         MapLook(
@@ -161,12 +171,14 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
             zoom = MapZoom.NEAR,
             style = MapStyle.DARK,
             palette = MapPalettes.CUSTOM,
-            custom = 0x0A2A4A,
+            custom = 0x0B1E3A,
         ),
         modifier,
         tileId = tileId,
         ownCamera = true,
         overlay = false,
+        route = session?.route?.points,
+        routeDone = session?.state?.let { it.point + it.fraction } ?: 0f,
     )
 }""",
     ),
@@ -294,6 +306,116 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_indicators">Indicators</string>\n'
         '    <string name="tile_fiesta_indicators_help">Coolant, check engine and headlights.</string>\n'
         "</resources>",
+    ),
+
+    # 10. Minimapa neon (Abraão, 20/12/2026): paleta bem escura de ruas
+    #     finas azuis, rota verde brilhante e seta branca grande, só na
+    #     peça do Fiesta (marcador custom 0x0B1E3A). Mapa nativo intacto.
+    #     LiveMap ganha routeDone pra rota real da guia interna avançar.
+    (
+        MAP_REL,
+        """    route: IntArray? = null,
+    fixedZoom: Int? = null,
+    focus: Rect? = null,
+) {
+    val c = LocalColors.current
+    KeepTripRunning(d.trip)""",
+        """    route: IntArray? = null,
+    fixedZoom: Int? = null,
+    focus: Rect? = null,
+    routeDone: Float = 0f,
+) {
+    val c = LocalColors.current
+    KeepTripRunning(d.trip)""",
+    ),
+    (
+        MAP_REL,
+        "            active = active, onTap = onTap, pin = pin, onLongPress = onLongPress, route = route, fixedZoom = fixedZoom, focus = focus,",
+        "            active = active, onTap = onTap, pin = pin, onLongPress = onLongPress, route = route, routeDone = routeDone, fixedZoom = fixedZoom, focus = focus,",
+    ),
+    (
+        MAP_REL,
+        "    val palette = if (realRoadDp > 0f) (if (darkTiles) MapPalette.CAR_NIGHT else MapPalette.CAR_DAY) else look.colors(themeDark, ui)",
+        "    val palette = if (realRoadDp > 0f) (if (darkTiles) MapPalette.CAR_NIGHT else MapPalette.CAR_DAY)\n"
+        "        // FiestaStreet-OS: marcador do minimapa neon (ver FiestaLiveMapCircle).\n"
+        "        else if (look.custom == 0x0B1E3A) MapPalette.NEON_FIESTA\n"
+        "        else look.colors(themeDark, ui)",
+    ),
+    (
+        MAP_PALETTE_REL,
+        "        /** La de fábrica de noche ([dark]) o de día. */",
+        "        /** FiestaStreet-OS: minimapa neon — fundo quase preto, ruas finas azuis discretas. */\n"
+        "        val NEON_FIESTA = MapPalette(\n"
+        "            land = 0xFF05070A.toInt(), water = 0xFF06121F.toInt(), park = 0xFF07130C.toInt(),\n"
+        "            casings = argb(0xFF0B1622, 0xFF0B1622, 0xFF0A121E, 0xFF0A121E, 0xFF0A121E),\n"
+        "            roads = argb(0xFF2A5A8A, 0xFF22486E, 0xFF1D3A5F, 0xFF16293F, 0xFF122233),\n"
+        "            label = 0xFF9FB6CC.toInt(), halo = 0xFF05070A.toInt(),\n"
+        "        )\n\n"
+        "        /** La de fábrica de noche ([dark]) o de día. */",
+    ),
+    (
+        MAP_CANVAS_REL,
+        "                onDrawBehind { frame.draw(this, store, accent, youMarker, focus, dark, flow.floatValue) }",
+        "                onDrawBehind { frame.draw(this, store, accent, youMarker, focus, dark, flow.floatValue, neon = look.custom == 0x0B1E3A) }",
+    ),
+    (
+        MAP_FRAME_REL,
+        """    fun draw(
+        scope: DrawScope, store: TileStore, accent: Color, marker: ImageBitmap? = null, focus: Rect? = null,
+        dark: Boolean = true, flow: Float = 0f,
+    ) = with(scope) {""",
+        """    fun draw(
+        scope: DrawScope, store: TileStore, accent: Color, marker: ImageBitmap? = null, focus: Rect? = null,
+        dark: Boolean = true, flow: Float = 0f, neon: Boolean = false,
+    ) = with(scope) {""",
+    ),
+    (
+        MAP_FRAME_REL,
+        """            val line = if (dark) RIVER_NIGHT else RIVER_DAY
+            val u = unit * river
+            drawRoute(canvas, routeBehind, RIVER_DONE, 6 * u)
+            drawRoute(canvas, routeAhead, line and 0x00FFFFFF or (0x40 shl 24), 15 * u)
+            drawRoute(canvas, routeAhead, if (dark) RIVER_NIGHT_EDGE else RIVER_DAY_EDGE, 10 * u)
+            drawRoute(canvas, routeAhead, line, 7 * u)""",
+        """            // FiestaStreet-OS (neon): rota verde brilhante com orilla clara, como a referência.
+            val line = if (neon) 0xFF22E06C.toInt() else if (dark) RIVER_NIGHT else RIVER_DAY
+            val u = unit * river
+            drawRoute(canvas, routeBehind, RIVER_DONE, 6 * u)
+            drawRoute(canvas, routeAhead, line and 0x00FFFFFF or (0x40 shl 24), 15 * u)
+            drawRoute(canvas, routeAhead, if (neon) 0xFFD9FFE4.toInt() else if (dark) RIVER_NIGHT_EDGE else RIVER_DAY_EDGE, 10 * u)
+            drawRoute(canvas, routeAhead, line, 7 * u)""",
+    ),
+    (
+        MAP_FRAME_REL,
+        "        if (youShown) drawArrow(marker, focus)",
+        "        if (youShown) drawArrow(marker, focus, neon)",
+    ),
+    (
+        MAP_FRAME_REL,
+        "    private fun DrawScope.drawArrow(marker: ImageBitmap?, focus: Rect?) {",
+        "    private fun DrawScope.drawArrow(marker: ImageBitmap?, focus: Rect?, neon: Boolean = false) {",
+    ),
+    (
+        MAP_FRAME_REL,
+        """            scale(1f, squash, Offset.Zero) {
+                glow?.let { drawCircle(it, ARROW_GLOW * unit, Offset.Zero) }
+                drawCircle(ARROW_DISC.copy(alpha = 0.92f), ARROW_DISC_DP * unit, Offset.Zero)
+                drawCircle(Color.White.copy(alpha = 0.55f), ARROW_DISC_DP * unit, Offset.Zero, style = arrowStroke)
+                rotate(arrowDegrees, Offset.Zero) { drawPath(arrow, ARROW_BODY) }
+            }""",
+        """            scale(1f, squash, Offset.Zero) {
+                if (neon) {
+                    // FiestaStreet-OS: seta branca grande, sem disco azul (referência PopkaMaps).
+                    rotate(arrowDegrees, Offset.Zero) {
+                        scale(1.7f, 1.7f, Offset.Zero) { drawPath(arrow, Color.White) }
+                    }
+                } else {
+                    glow?.let { drawCircle(it, ARROW_GLOW * unit, Offset.Zero) }
+                    drawCircle(ARROW_DISC.copy(alpha = 0.92f), ARROW_DISC_DP * unit, Offset.Zero)
+                    drawCircle(Color.White.copy(alpha = 0.55f), ARROW_DISC_DP * unit, Offset.Zero, style = arrowStroke)
+                    rotate(arrowDegrees, Offset.Zero) { drawPath(arrow, ARROW_BODY) }
+                }
+            }""",
     ),
 
 ]

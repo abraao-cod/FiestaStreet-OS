@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -83,7 +85,34 @@ private fun rememberBrakeGlow(d: Dependencies): Float {
 }
 
 /** Lanternas no quadro traseiro giro/06.webp (normalizado 0..1). */
-private val REAR_TAILLIGHTS = listOf(0.35f to 0.58f, 0.65f to 0.58f)
+private val REAR_TAILLIGHTS = listOf(0.365f to 0.469f, 0.630f to 0.469f)
+
+
+/**
+ * Caixa real onde o quadro do pacote (1140x600, aspecto 1.9) é desenhado
+ * dentro do componente: o LiteDash (drawCarLayers) escala pra caber e
+ * centra, então a caixa do componente nem sempre é a do quadro (ex.:
+ * Ajustes, com altura 0.72 da caixa; home, com padding lateral). As
+ * posições de luzes.json são sobre o QUADRO; mapear pra caixa inteira
+ * jogava o brilho pra fora do carro (feedback do Abraão, 20/12/2026).
+ */
+private fun DrawScope.frameRect(): Pair<Offset, Size> {
+    val w = minOf(size.width, size.height * 1.9f)
+    val h = w / 1.9f
+    return Offset((size.width - w) / 2f, (size.height - h) / 2f) to Size(w, h)
+}
+
+private fun DrawScope.glowAt(frame: Pair<Offset, Size>, x: Float, y: Float, color: Color, alpha: Float, radiusFrac: Float) {
+    val (origin, box) = frame
+    val center = Offset(origin.x + box.width * x, origin.y + box.height * y)
+    val radius = box.width * radiusFrac
+    drawCircle(
+        Brush.radialGradient(listOf(color.copy(alpha = alpha), Color.Transparent), center, radius),
+        radius = radius,
+        center = center,
+    )
+    drawCircle(color.copy(alpha = alpha), box.width * 0.014f, center)
+}
 
 @Composable
 fun FiestaRoadLights(d: Dependencies, modifier: Modifier = Modifier) {
@@ -121,18 +150,9 @@ fun FiestaRoadLights(d: Dependencies, modifier: Modifier = Modifier) {
             )
         }
         if (brakeGlow > 0.01f) {
+            val frame = frameRect()
             for ((x, y) in REAR_TAILLIGHTS) {
-                val center = Offset(size.width * x, size.height * y)
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color(0xFFFF2A1A).copy(alpha = brakeGlow), Color.Transparent),
-                        center,
-                        size.width * 0.09f,
-                    ),
-                    radius = size.width * 0.09f,
-                    center = center,
-                )
-                drawCircle(Color(0xFFFF2A1A).copy(alpha = brakeGlow), size.width * 0.022f, center)
+                glowAt(frame, x, y, Color(0xFFFF2A1A), brakeGlow, 0.055f)
             }
         }
     }
@@ -169,29 +189,31 @@ private fun rememberBraking(d: Dependencies): Boolean {
 
 /**
  * Posições de farol/lanterna por quadro do giro (carro-rocam/pacote/
- * luzes.json, estimadas visualmente; calibrar no carro). Quadro sem farol
+ * luzes.json, MEDIDAS nos renders em 20/12/2026 — grade e centróides
+ * dos pixels das lanternas/faróis; prova em docs/preview-popkamaps/
+ * folha-luzes-marcadores-8-quadros.png). Quadro sem farol
  * ou sem lanterna visível = lista vazia, sem brilho inventado:
  * 02 (frente) não tem lanterna; 06 (trás) não tem farol.
  */
 private val FRAME_HEADLIGHTS: List<List<Pair<Float, Float>>> = listOf(
-    listOf(0.90f to 0.52f),
-    listOf(0.82f to 0.52f, 0.91f to 0.54f),
-    listOf(0.36f to 0.56f, 0.64f to 0.56f),
-    listOf(0.18f to 0.53f, 0.09f to 0.55f),
-    listOf(0.08f to 0.52f),
-    listOf(0.09f to 0.57f),
+    listOf(0.855f to 0.500f),
+    listOf(0.710f to 0.515f, 0.835f to 0.530f),
+    listOf(0.380f to 0.505f, 0.620f to 0.505f),
+    listOf(0.290f to 0.515f, 0.155f to 0.530f),
+    listOf(0.145f to 0.500f),
+    listOf(0.145f to 0.545f),
     emptyList(),
-    listOf(0.91f to 0.57f),
+    listOf(0.855f to 0.545f),
 )
 private val FRAME_TAILLIGHTS: List<List<Pair<Float, Float>>> = listOf(
-    listOf(0.08f to 0.50f),
-    listOf(0.10f to 0.50f),
+    listOf(0.140f to 0.465f),
+    listOf(0.150f to 0.470f),
     emptyList(),
-    listOf(0.91f to 0.52f),
-    listOf(0.92f to 0.50f),
-    listOf(0.82f to 0.55f, 0.93f to 0.55f),
-    listOf(0.35f to 0.58f, 0.65f to 0.58f),
-    listOf(0.18f to 0.57f, 0.07f to 0.57f),
+    listOf(0.850f to 0.470f),
+    listOf(0.860f to 0.465f),
+    listOf(0.605f to 0.475f, 0.835f to 0.490f),
+    listOf(0.365f to 0.469f, 0.630f to 0.469f),
+    listOf(0.340f to 0.475f, 0.170f to 0.490f),
 )
 
 /**
@@ -206,34 +228,15 @@ fun FiestaCarLights(d: Dependencies, frame: Int, modifier: Modifier = Modifier) 
     if (!headlights && brakeGlow <= 0.01f) return
     val f = ((frame % 8) + 8) % 8
     Canvas(modifier.fillMaxSize()) {
+        val frame = frameRect()
         if (headlights) {
             for ((x, y) in FRAME_HEADLIGHTS[f]) {
-                val center = Offset(size.width * x, size.height * y)
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color(0xFFFFE9A8).copy(alpha = 0.85f), Color.Transparent),
-                        center,
-                        size.width * 0.055f,
-                    ),
-                    radius = size.width * 0.055f,
-                    center = center,
-                )
-                drawCircle(Color(0xFFFFF3C4), size.width * 0.014f, center)
+                glowAt(frame, x, y, Color(0xFFFFE9A8), 0.85f, 0.055f)
             }
         }
         if (brakeGlow > 0.01f) {
             for ((x, y) in FRAME_TAILLIGHTS[f]) {
-                val center = Offset(size.width * x, size.height * y)
-                drawCircle(
-                    Brush.radialGradient(
-                        listOf(Color(0xFFFF2A1A).copy(alpha = brakeGlow), Color.Transparent),
-                        center,
-                        size.width * 0.055f,
-                    ),
-                    radius = size.width * 0.055f,
-                    center = center,
-                )
-                drawCircle(Color(0xFFFF2A1A).copy(alpha = brakeGlow), size.width * 0.014f, center)
+                glowAt(frame, x, y, Color(0xFFFF2A1A), brakeGlow, 0.055f)
             }
         }
     }

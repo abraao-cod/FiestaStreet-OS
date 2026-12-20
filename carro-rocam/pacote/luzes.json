@@ -1,1 +1,139 @@
-{"nota":"Posições normalizadas (x,y em 0..1 sobre o quadro 1140x600) de farol e lanterna por quadro do giro, estimadas visualmente da folha de contato. Camada nossa: farol acende com o detector do LiteDash (rememberLightsNight), freio com a derivada de velocidade em fiesta/FiestaCarModel.kt. Calibrar no teste do carro.","quadros":{"00":{"angulo":"perfil, frente p/ direita","farois":[[0.9,0.52]],"lanternas":[[0.08,0.5]]},"01":{"angulo":"3/4 frente direita","farois":[[0.82,0.52],[0.91,0.54]],"lanternas":[[0.1,0.5]]},"02":{"angulo":"frente","farois":[[0.36,0.56],[0.64,0.56]],"lanternas":[]},"03":{"angulo":"3/4 frente esquerda (repouso)","farois":[[0.18,0.53],[0.09,0.55]],"lanternas":[[0.91,0.52]]},"04":{"angulo":"perfil, frente p/ esquerda","farois":[[0.08,0.52]],"lanternas":[[0.92,0.5]]},"05":{"angulo":"3/4 trás direita","farois":[[0.09,0.57]],"lanternas":[[0.82,0.55],[0.93,0.55]]},"06":{"angulo":"trás","farois":[],"lanternas":[[0.35,0.58],[0.65,0.58]]},"07":{"angulo":"3/4 trás esquerda","farois":[[0.91,0.57]],"lanternas":[[0.18,0.57],[0.07,0.57]]}}}
+{
+ "nota": "Posições normalizadas (x,y em 0..1 sobre o quadro 1140x600) de farol e lanterna por quadro do giro, MEDIDAS nos renders em 20/12/2026 (grade + centróides dos pixels vermelhos/laranja das lanternas/faróis). O código mapeia essas coordenadas pra caixa real onde o quadro é desenhado (centrado, aspecto 1.9), não pra caixa inteira do componente. Prova: docs/preview-popkamaps/folha-luzes-marcadores-8-quadros.png.",
+ "quadros": {
+  "00": {
+   "angulo": "perfil, frente p/ direita",
+   "farois": [
+    [
+     0.855,
+     0.5
+    ]
+   ],
+   "lanternas": [
+    [
+     0.14,
+     0.465
+    ]
+   ]
+  },
+  "01": {
+   "angulo": "3/4 frente direita",
+   "farois": [
+    [
+     0.71,
+     0.515
+    ],
+    [
+     0.835,
+     0.53
+    ]
+   ],
+   "lanternas": [
+    [
+     0.15,
+     0.47
+    ]
+   ]
+  },
+  "02": {
+   "angulo": "frente",
+   "farois": [
+    [
+     0.38,
+     0.505
+    ],
+    [
+     0.62,
+     0.505
+    ]
+   ],
+   "lanternas": []
+  },
+  "03": {
+   "angulo": "3/4 frente esquerda (repouso)",
+   "farois": [
+    [
+     0.29,
+     0.515
+    ],
+    [
+     0.155,
+     0.53
+    ]
+   ],
+   "lanternas": [
+    [
+     0.85,
+     0.47
+    ]
+   ]
+  },
+  "04": {
+   "angulo": "perfil, frente p/ esquerda",
+   "farois": [
+    [
+     0.145,
+     0.5
+    ]
+   ],
+   "lanternas": [
+    [
+     0.86,
+     0.465
+    ]
+   ]
+  },
+  "05": {
+   "angulo": "3/4 trás direita",
+   "farois": [
+    [
+     0.145,
+     0.545
+    ]
+   ],
+   "lanternas": [
+    [
+     0.605,
+     0.475
+    ],
+    [
+     0.835,
+     0.49
+    ]
+   ]
+  },
+  "06": {
+   "angulo": "trás",
+   "farois": [],
+   "lanternas": [
+    [
+     0.365,
+     0.469
+    ],
+    [
+     0.63,
+     0.469
+    ]
+   ]
+  },
+  "07": {
+   "angulo": "3/4 trás esquerda",
+   "farois": [
+    [
+     0.855,
+     0.545
+    ]
+   ],
+   "lanternas": [
+    [
+     0.34,
+     0.475
+    ],
+    [
+     0.17,
+     0.49
+    ]
+   ]
+  }
+ }
+}

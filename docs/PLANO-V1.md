@@ -335,3 +335,31 @@ horizontal acima continua valendo, mas a entrega muda:
   DashboardStore do LiteDash a cada mudança de acomodo
   (DashboardState.change → store.save), sem botão salvar. Movimento
   da estrada e dados reais, elogiados pelo Abraão, preservados.
+
+### Correção 1.11.9 — luz de freio no lugar certo e minimapa neon
+
+Feedback do Abraão testando a 1.11.8 (fotos 20/12/2026): brilho
+vermelho embaixo do para-choque/nas rodas na vista traseira e ponto
+vermelho flutuando fora do carro no perfil; minimapa redondo bonito,
+mas fora do estilo desejado (referência PopkaMaps).
+
+- **Causa das luzes**: posições de luzes.json estimadas erradas (ex.:
+  traseira y=0,58, abaixo das lanternas; 3/4 com x=0,91, além da
+  carroceria) e mapeamento pra caixa inteira do componente, quando o
+  LiteDash desenha o quadro centrado com aspecto 1.9 dentro dela
+  (Ajustes usa altura 0.72 da caixa; home tem padding lateral).
+- **Correção**: posições medidas nos renders (grade + centróides dos
+  pixels vermelhos/laranja), ex. traseira (0,365/0,630; 0,469); código
+  mapeia pra caixa real do quadro desenhado (frameRect em
+  FiestaCarModel.kt). Prova visual:
+  docs/preview-popkamaps/folha-luzes-marcadores-8-quadros.png —
+  marcadores sobre faróis/lanternas nos 8 quadros. Dois níveis
+  mantidos: parado fraco, frenagem forte.
+- **Minimapa neon**: paleta MapPalette.NEON_FIESTA (fundo quase preto,
+  ruas finas azuis), rota verde brilhante com orilla clara e seta
+  branca grande sem disco azul (MapFrame com neon=true), só na peça do
+  Fiesta (marcador custom 0x0B1E3A); mapas nativos intactos. Rota é a
+  real da guia interna (Driving.session, com routeDone); sem guia,
+  nenhuma rota desenhada. Próxima curva no topo da peça, velocidade
+  embaixo. Continua peça nativa ajustável, sem HUD fixo.
+- **Mantidos**: movimento, dados reais, peças salvando, pastilha.

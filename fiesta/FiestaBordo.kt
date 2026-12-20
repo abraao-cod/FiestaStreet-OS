@@ -372,12 +372,13 @@ fun AnimalSpeedometer(speedKmh: Float?, modifier: Modifier = Modifier) {
 }
 
 /**
- * Minimapa neon circular, só na vista do carro em movimento: é o mapa vivo
- * real do LiteDash (GPS + teselas offline/online) recortado em círculo, via
- * [FiestaLiveMapCircle]. A próxima curva só entra com navegação ativa
- * (instrução do Maps/Waze ou da guia interna); sem navegação, modo Livre,
- * sem fingir rota. Pausa fora da tela é a do próprio LiveMap
- * (LocalHomeCovered) e o desenho é o vetorial em cache do LiteDash.
+ * Minimapa neon circular, só na vista do carro em movimento: mapa vivo
+ * real do LiteDash (GPS + teselas) recortado em círculo, no estilo da
+ * referência do Abraão (20/12/2026, PopkaMaps): fundo bem escuro, ruas
+ * finas azuis, rota verde brilhante quando há guia interna ativa, seta
+ * branca grande heading-up — via [FiestaLiveMapCircle]. Próxima curva no
+ * topo só com navegação ativa (instrução do Maps/Waze ou da guia
+ * interna); sem navegação, modo Livre, sem fingir rota. Velocidade embaixo.
  */
 @Composable
 fun FiestaCircularMinimap(d: Dependencies, speedKmh: Float?, modifier: Modifier = Modifier, tileId: String? = null) {
@@ -385,22 +386,34 @@ fun FiestaCircularMinimap(d: Dependencies, speedKmh: Float?, modifier: Modifier 
         modifier
             .fillMaxSize()
             .clip(CircleShape)
-            .border(2.dp, Color(0xFF35D0FF), CircleShape),
+            .border(2.dp, Color(0xFF1E4D33), CircleShape),
     ) {
         FiestaLiveMapCircle(d, tileId, Modifier.fillMaxSize())
         val instruction = d.navigation.instruction
+        val turn = instruction?.let { listOf(it.title, it.text).filter { t -> t.isNotBlank() }.joinToString(" · ") }
+            ?.takeIf { it.isNotBlank() }
+        if (turn != null) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xE605070A))
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
+            ) {
+                FiestaText(turn, size = 11.sp, color = Color.White, bold = true, maxLines = 1)
+            }
+        }
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 12.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .background(Color(0xE608101C))
+                .background(Color(0xE605070A))
                 .padding(horizontal = 10.dp, vertical = 3.dp),
         ) {
             FiestaText(
-                instruction?.let { listOf(it.title, it.text).filter { t -> t.isNotBlank() }.joinToString(" · ") }
-                    ?.takeIf { it.isNotBlank() }
-                    ?: ((speedKmh?.roundToInt()?.toString() ?: "—") + " km/h"),
+                (speedKmh?.roundToInt()?.toString() ?: "—") + " km/h",
                 size = 11.sp,
                 color = Color.White,
                 bold = true,

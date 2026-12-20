@@ -184,3 +184,16 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
    forma contínua e suave (mostra que está parado), sem piscar;
    andando apaga; desacelerando acende forte. Vale na vista da via e
    em todos os ângulos do giro. Sem leitura de velocidade, apagada.
+
+## Teste 9 — Luzes no lugar e minimapa neon (1.11.9)
+
+1. Vista da via parado: brilho vermelho fraco SOBRE as lanternas
+   traseiras (não no para-choque/rodas); freando, forte no mesmo lugar.
+2. Girar o Rocam na home e em Ajustes → Seu carro: farol/lanterna
+   acesos sobre as peças nos 8 ângulos, nada flutuando fora do carro.
+   Conferir com docs/preview-popkamaps/folha-luzes-marcadores-8-quadros.png.
+3. Minimapa circular: fundo bem escuro, ruas finas azuis, seta branca
+   grande apontando pra cima (heading-up), sem visual claro de mapa comum.
+4. Com guia interna ativa (rota no LiteDash): rota verde brilhante no
+   minimapa e próxima curva no topo da peça; sem guia, sem rota fingida.
+5. Peças continuam arrastáveis/redimensionáveis e salvando ao fechar.
