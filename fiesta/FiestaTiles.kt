@@ -61,7 +61,7 @@ private fun FiestaTileCard(
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
                 .padding(8.dp),
             contentAlignment = Alignment.Center,
         ) {
