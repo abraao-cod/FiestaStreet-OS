@@ -90,7 +90,7 @@ fun FiestaOverlay(
                 if (now - lastSpokenAt >= JarvisVoice.ALERT_REPEAT_INTERVAL_MS) {
                     lastSpokenAt = now
                     voiceEngine.speak(
-                        "Atenção: temperatura do motor em $temp graus, acima de " +
+                        "Atenção: temperatura do arrefecimento em $temp graus, acima de " +
                             "${FiestaConfig.COOLANT_ALERT_C}. Encosta e deixa esfriar!",
                     )
                 }
@@ -127,7 +127,7 @@ fun FiestaOverlay(
                 .padding(horizontal = 14.dp, vertical = 7.dp),
         ) {
             FiestaText(
-                text = "Motor " + (temp?.toString() ?: "—") + " °C",
+                text = "Arrefecimento " + (temp?.toString() ?: "—") + " °C",
                 size = 16.sp,
                 color = Color.White,
                 bold = true,
@@ -147,7 +147,7 @@ fun FiestaOverlay(
             ) {
                 Column {
                     FiestaText(
-                        "ALERTA: temperatura em $temp °C — encoste e deixe o motor esfriar!",
+                        "ALERTA: arrefecimento em $temp °C — encoste e deixe o motor esfriar!",
                         size = 16.sp,
                         color = Color.White,
                         bold = true,
