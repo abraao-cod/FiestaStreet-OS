@@ -1,9 +1,12 @@
 package com.fiestastreetos.fiesta
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -25,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingguerra.litedash.Dependencies
 import com.irvingguerra.litedash.core.ui.Card
+import com.irvingguerra.litedash.core.ui.LocalColors
 import com.irvingguerra.litedash.core.vehicle.Signal
 import com.irvingguerra.litedash.core.vehicle.watch
 import com.irvingguerra.litedash.feature.obd.ObdState
@@ -47,9 +51,20 @@ import kotlinx.coroutines.delay
 
 /** Encaixa [content] (desenhado em [baseW]×[baseH] dp) na célula, sem corte. */
 @Composable
-private fun FiestaTileCard(baseW: Float, baseH: Float, content: @Composable () -> Unit) {
+private fun FiestaTileCard(
+    baseW: Float,
+    baseH: Float,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     Card(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             val fit = minOf(maxWidth.value / baseW, maxHeight.value / baseH, 1.15f).coerceAtLeast(0.4f)
             Box(Modifier.graphicsLayer { scaleX = fit; scaleY = fit }) { content() }
         }
@@ -89,6 +104,60 @@ fun FiestaIndicatorsTile(d: Dependencies, onOpenObd: () -> Unit) {
             headlightAlert = headlightsOn == false && (speed ?: 0f) > 5f,
             onOpenObd = onOpenObd,
         )
+    }
+}
+
+/**
+ * Farol sozinho, grande e visível (pedido do Abraão em 20/12/2026: o
+ * farol dentro de Indicadores ele não achou). Estado pelo sinal ILL que
+ * o LiteDash já aprende (CarLights/rememberLightsNight): azul aceso,
+ * cinza apagado e "sem leitura" honesto quando não há sinal aprendido
+ * nem ILL de fábrica. Andando acima de 5 km/h com o farol apagado, o
+ * alerta "Ligue o farol" aparece na própria peça. Toque abre Ajustes →
+ * Aparência, onde fica o "Aprender" do sinal.
+ */
+@Composable
+fun FiestaHeadlightTile(d: Dependencies, onOpenAppearance: () -> Unit) {
+    val headlightsOn = rememberLightsNight(d.prefs)
+    val speed = d.bus.watch(Signal.SPEED)
+    val alert = headlightsOn == false && (speed ?: 0f) > 5f
+    val colors = LocalColors.current
+    val (title, subtitle, titleColor) = when {
+        alert -> Triple("Ligue o farol", "andando com o farol apagado", Color(0xFFFFB020))
+        headlightsOn == true -> Triple("Farol aceso", "sinal ILL do carro", Color(0xFF35A7FF))
+        headlightsOn == false -> Triple("Farol apagado", "sinal ILL do carro", colors.textMuted)
+        else -> Triple("Farol: sem leitura", "toque pra aprender o sinal", colors.textMuted)
+    }
+    FiestaTileCard(400f, 92f, onClick = onOpenAppearance) {
+        Row(
+            Modifier
+                .then(
+                    if (alert) {
+                        Modifier
+                            .background(Color(0xFF5A3700).copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                            .border(2.dp, Color(0xFFFFB020), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    } else {
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            // Ícone do farol ampliado: é a peça inteira dele, tem que se
+            // ver de longe. O desenho é o mesmo dos Indicadores.
+            Box(
+                Modifier
+                    .padding(horizontal = 28.dp, vertical = 18.dp)
+                    .graphicsLayer { scaleX = 2.1f; scaleY = 2.1f },
+            ) {
+                FiestaHeadlightIcon(on = headlightsOn == true, alert = alert)
+            }
+            Column {
+                FiestaText(title, size = 24.sp, color = titleColor, bold = true)
+                FiestaText(subtitle, size = 13.sp, color = colors.textMuted, bold = true)
+            }
+        }
     }
 }
 

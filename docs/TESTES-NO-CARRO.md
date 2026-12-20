@@ -260,3 +260,20 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 4. Dirigindo: agulha e digital acompanham a velocidade real; acima
    de 100 âmbar, acima de 140 vermelho. Parado/sem OBD: "—".
 5. Arrastar/redimensionar, fechar e reabrir: salvou.
+
+## Teste 15 — Widget do farol (1.11.15)
+
+1. Instalar por cima: seu layout atual continua (nada é apagado).
+2. Se o sinal ainda não foi aprendido: Ajustes → Aparência → Quando
+   é noite? → Luces del auto → Aprender, seguindo os passos com o
+   farol apagado e depois aceso.
+3. Ajustes → Designs → aplicar **Fiesta**: embaixo do carro, no
+   centro, a peça **Farol** grande. Ligar e desligar o farol do carro:
+   a peça acende azul ("Farol aceso") e apaga cinza ("Farol apagado").
+   Sem sinal aprendido, mostra "Farol: sem leitura" e o toque abre
+   Ajustes → Aparência.
+4. Andar acima de 5 km/h com o farol apagado: a peça mostra
+   "Ligue o farol" com borda âmbar (além do alerta sonoro que já
+   existia). Acender o farol limpa o alerta.
+5. Adicionar widget → Seu carro: **Farol** também aparece pra pôr em
+   qualquer layout. Arrastar/redimensionar, fechar e reabrir: salvou.

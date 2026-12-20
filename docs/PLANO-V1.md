@@ -455,3 +455,18 @@ animais (grade 10×5 sem buraco). A peça de animais continua existindo
 na biblioteca pra quem quiser adicionar, e layout já montado com ela
 não é apagado. Prévia atualizada:
 docs/preview-popkamaps/previa-design-fiesta-1024x600.png.
+
+### Widget do farol (1.11.15)
+
+O Abraão não achou o farol dentro da peça Indicadores e pediu um
+widget só dele, grande e visível, já na tela pronta. Nova peça nativa
+**Farol** (`fiesta_headlight`, Adicionar widget → Seu carro): ícone
+grande, azul aceso / cinza apagado pelo sinal ILL que o LiteDash já
+aprende (CarLights), "sem leitura" honesto sem sinal aprendido nem ILL
+de fábrica, e andando acima de 5 km/h com o farol apagado o alerta
+"Ligue o farol" aparece na própria peça (borda âmbar). Toque abre
+Ajustes → Aparência, onde fica o Aprender do sinal. No Design Fiesta
+ele entra na faixa de baixo do centro (4×1 na grade 10×5, sem buraco
+nem sobreposição; o brilho de movimento encolheu de 2 pra 1 linha).
+Prévia atualizada:
+docs/preview-popkamaps/previa-design-fiesta-1024x600.png.

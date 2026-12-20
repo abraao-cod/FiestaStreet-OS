@@ -275,7 +275,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "TileTypes.SPEEDOMETER, TileTypes.GAUGE, TileTypes.TIRES, TileTypes.WORKSHOP, TileTypes.TRIP,\n"
         "        TileTypes.FIESTA_MINIMAP, TileTypes.FIESTA_FUEL, TileTypes.FIESTA_ANIMALS, TileTypes.FIESTA_INDICATORS,\n"
         "        TileTypes.FIESTA_CLUSTER, TileTypes.FIESTA_GAUGES, TileTypes.FIESTA_GLOW,\n"
-        "        TileTypes.FIESTA_CHART, TileTypes.FIESTA_GAUGE_CONFIG, TileTypes.FIESTA_ALERTS, TileTypes.FIESTA_SPEEDOMETER)),",
+        "        TileTypes.FIESTA_CHART, TileTypes.FIESTA_GAUGE_CONFIG, TileTypes.FIESTA_ALERTS, TileTypes.FIESTA_SPEEDOMETER,\n"
+        "        TileTypes.FIESTA_HEADLIGHT)),",
     ),
     (
         PANELS_REL,
@@ -439,7 +440,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    const val FIESTA_CHART = "fiesta_chart"\n'
         '    const val FIESTA_GAUGE_CONFIG = "fiesta_gauge_config"\n'
         '    const val FIESTA_ALERTS = "fiesta_alerts"\n'
-        '    const val FIESTA_SPEEDOMETER = "fiesta_speedometer"',
+        '    const val FIESTA_SPEEDOMETER = "fiesta_speedometer"\n'
+        '    const val FIESTA_HEADLIGHT = "fiesta_headlight"',
     ),
     (
         TILES_REL,
@@ -452,7 +454,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "    TileSpec(TileTypes.FIESTA_CHART, R.string.tile_fiesta_chart, SizeLimits(4, 2), 8 to 4, R.string.tile_fiesta_chart_help),\n"
         "    TileSpec(TileTypes.FIESTA_GAUGE_CONFIG, R.string.tile_fiesta_gauge_config, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_gauge_config_help),\n"
         "    TileSpec(TileTypes.FIESTA_ALERTS, R.string.tile_fiesta_alerts, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_alerts_help),\n"
-        "    TileSpec(TileTypes.FIESTA_SPEEDOMETER, R.string.tile_fiesta_speedometer, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_speedometer_help),",
+        "    TileSpec(TileTypes.FIESTA_SPEEDOMETER, R.string.tile_fiesta_speedometer, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_speedometer_help),\n"
+        "    TileSpec(TileTypes.FIESTA_HEADLIGHT, R.string.tile_fiesta_headlight, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_headlight_help),",
     ),
     (
         HOME_REL,
@@ -464,7 +467,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "import com.fiestastreetos.fiesta.FiestaAlertsTile\n"
         "import com.fiestastreetos.fiesta.FiestaChartTile\n"
         "import com.fiestastreetos.fiesta.FiestaConfigGaugeTile\n"
-        "import com.fiestastreetos.fiesta.FiestaSpeedometerTile",
+        "import com.fiestastreetos.fiesta.FiestaSpeedometerTile\n"
+        "import com.fiestastreetos.fiesta.FiestaHeadlightTile",
     ),
     (
         HOME_REL,
@@ -476,7 +480,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "        TileTypes.FIESTA_CHART -> FiestaChartTile(d)\n"
         "        TileTypes.FIESTA_GAUGE_CONFIG -> FiestaConfigGaugeTile(d)\n"
         "        TileTypes.FIESTA_ALERTS -> FiestaAlertsTile(d)\n"
-        "        TileTypes.FIESTA_SPEEDOMETER -> FiestaSpeedometerTile(d)",
+        "        TileTypes.FIESTA_SPEEDOMETER -> FiestaSpeedometerTile(d)\n"
+        "        TileTypes.FIESTA_HEADLIGHT -> FiestaHeadlightTile(d) { actions.onPanel(Panel.Appearance) }",
     ),
     (
         PANELS_REL,
@@ -488,7 +493,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "    TileTypes.FIESTA_CHART -> Icons.speed\n"
         "    TileTypes.FIESTA_GAUGE_CONFIG -> Icons.tachometer\n"
         "    TileTypes.FIESTA_ALERTS -> Icons.engine\n"
-        "    TileTypes.FIESTA_SPEEDOMETER -> Icons.speed",
+        "    TileTypes.FIESTA_SPEEDOMETER -> Icons.speed\n"
+        "    TileTypes.FIESTA_HEADLIGHT -> Icons.sun",
     ),
     (
         STRINGS_REL,
@@ -507,7 +513,9 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_alerts">Alertas</string>\n'
         '    <string name="tile_fiesta_alerts_help">Arrefecimento, voltagem, combustível e RPM fora do normal.</string>\n'
         '    <string name="tile_fiesta_speedometer">Velocímetro</string>\n'
-        '    <string name="tile_fiesta_speedometer_help">Arco de 0 a 200 km/h com agulha, zona de atenção e digital.</string>',
+        '    <string name="tile_fiesta_speedometer_help">Arco de 0 a 200 km/h com agulha, zona de atenção e digital.</string>\n'
+        '    <string name="tile_fiesta_headlight">Farol</string>\n'
+        '    <string name="tile_fiesta_headlight_help">Farol aceso ou apagado pelo sinal ILL, com alerta andando sem farol.</string>',
     ),
     (
         STRINGS_EN_REL,
@@ -526,7 +534,9 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_alerts">Alerts</string>\n'
         '    <string name="tile_fiesta_alerts_help">Coolant, voltage, fuel and RPM out of range.</string>\n'
         '    <string name="tile_fiesta_speedometer">Speedometer</string>\n'
-        '    <string name="tile_fiesta_speedometer_help">0 to 200 km/h arc with needle, attention zone and digital readout.</string>',
+        '    <string name="tile_fiesta_speedometer_help">0 to 200 km/h arc with needle, attention zone and digital readout.</string>\n'
+        '    <string name="tile_fiesta_headlight">Headlights</string>\n'
+        '    <string name="tile_fiesta_headlight_help">Headlights on or off from the ILL signal, with an alert when driving without them.</string>',
     ),
 
     # 12. Identidade (20/12/2026): nome FiestaStreet-OS no Sobre, com
@@ -572,7 +582,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
             if (!c.vertical && cols >= 9 && rows >= 4) {
                 // 1024x600: grade de plantilla 10x5. Esquerda: minimapa
                 // neon, bomba, indicadores e alertas. Centro: Rocam na
-                // estrada e brilho de movimento. Direita: cluster,
+                // estrada, brilho de movimento e farol grande embaixo.
+                // Direita: cluster,
                 // velocímetro e medidores (faixa compacta).
                 val left = maxOf(3, rnd(cols * 0.3))
                 val right = maxOf(3, rnd(cols * 0.3))
@@ -582,7 +593,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
                 place(TileTypes.FIESTA_INDICATORS, 0, 3, left, 1)
                 if (rows >= 5) place(TileTypes.FIESTA_ALERTS, 0, 4, left, rows - 4)
                 place(TileTypes.ROAD, left, 0, mid, rows - 2)
-                place(TileTypes.FIESTA_GLOW, left, rows - 2, mid, 2)
+                place(TileTypes.FIESTA_GLOW, left, rows - 2, mid, 1)
+                place(TileTypes.FIESTA_HEADLIGHT, left, rows - 1, mid, 1)
                 place(TileTypes.FIESTA_CLUSTER, left + mid, 0, right, 2)
                 place(TileTypes.FIESTA_SPEEDOMETER, left + mid, 2, right, 2)
                 if (rows >= 5) place(TileTypes.FIESTA_GAUGES, left + mid, 4, right, rows - 4)
