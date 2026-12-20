@@ -180,3 +180,7 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
    fechar e reabrir o app: peças no mesmo lugar e tamanho. A
    persistência é a do sistema (DashboardStore grava o acomodo a cada
    mudança, sem depender de botão salvar/fechar).
+7. Lanterna parado: com velocidade ~0, lanternas de freio acesas de
+   forma contínua e suave (mostra que está parado), sem piscar;
+   andando apaga; desacelerando acende forte. Vale na vista da via e
+   em todos os ângulos do giro. Sem leitura de velocidade, apagada.
