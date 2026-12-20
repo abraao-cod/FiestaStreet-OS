@@ -399,3 +399,22 @@ sombra e reflexo encostados. Posições de farol/lanterna remedidas
 quadro a quadro (luzes.json + FiestaCarModel.kt). Provas:
 docs/preview-popkamaps/folha-contato-rocam-claro.png,
 folha-contato-rocam-escuro.png e folha-luzes-marcadores-8-quadros.png.
+
+### Identidade: logo e nome (1.11.12)
+
+Decisão do Abraão em 20/12/2026: logo opção 5 (mapa escuro, rota
+verde, seta branca) e nome FiestaStreet-OS.
+
+- Ícones gerados por scripts/gerar-icone.py a partir de
+  docs/logo/media-generation-fiestastreet-logo-5-*.webp: mipmaps
+  mdpi–xxxhdpi + redondo, adaptive icon (foreground a 76%, margem
+  segura pra máscara não cortar a seta; background #090713, cor da
+  moldura do logo) e monocromático vetorial (seta+rota). Viajam em
+  identidade/icones.b64 e o apply-fiesta.py decodifica por cima do
+  res/ (binário não sobe pelo conector). Prova de legibilidade:
+  docs/logo/folha-icone.png (48/72/96px, claro e escuro).
+- Nome: app_name e strings de usuário viram FiestaStreet-OS
+  (preservado "LiteDash Connect"); Sobre mostra "FiestaStreet-OS
+  <versão>" com crédito "Base LiteDash (GPL-3.0)".
+- applicationId NÃO mudou (com.irvingguerra.litedash): atualização
+  por cima e configurações preservadas.

@@ -54,6 +54,7 @@ TILES_REL = "app/src/main/java/com/irvingguerra/litedash/Tiles.kt"
 PANELS_REL = "app/src/main/java/com/irvingguerra/litedash/Panels.kt"
 STRINGS_REL = "app/src/main/res/values/strings.xml"
 STRINGS_EN_REL = "app/src/main/res/values-en/strings.xml"
+SYSTEM_SETTINGS_REL = "app/src/main/java/com/irvingguerra/litedash/SystemSettings.kt"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
 MARKER = "FiestaStreet-OS: ajuste pequeno sobre a home original"
 
@@ -489,6 +490,17 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_glow_help">Speed with a border that lights up on acceleration and braking.</string>',
     ),
 
+    # 12. Identidade (20/12/2026): nome FiestaStreet-OS no Sobre, com
+    #     crédito à base LiteDash (GPL-3.0). Ícone e label vão na
+    #     seção 1d do main(); applicationId NÃO muda (atualização por
+    #     cima e configurações do Abraão preservadas).
+    (
+        SYSTEM_SETTINGS_REL,
+        '                Label("LiteDash ${BuildConfig.VERSION_NAME}", Typography.title.copy(fontSize = 30.sp), maxLines = 1)',
+        '                Label("FiestaStreet-OS ${BuildConfig.VERSION_NAME}", Typography.title.copy(fontSize = 30.sp), maxLines = 1)\n'
+        '                Label("Base LiteDash (GPL-3.0)", Typography.small, c.textMuted)',
+    ),
+
 ]
 
 
@@ -582,6 +594,55 @@ def main() -> int:
         return fail("VERSION_NAME não encontrado em version.properties")
     version_path.write_text(version_text, encoding="utf-8")
     print(f"apply-fiesta: versão da build FiestaStreet-OS = {version}")
+
+    # 1d. Identidade (20/12/2026, logo opção 5 do Abraão: mapa escuro,
+    # rota verde, seta branca). Ícones gerados por scripts/gerar-icone.py
+    # viajam em identidade/icones.b64 (binário não sobe pelo conector) e
+    # são decodificados por cima de app/src/main/res/: mipmaps mdpi a
+    # xxxhdpi + redondo, adaptive icon com margem segura (foreground a
+    # 76%) e monocromático. Nome: app_name e as strings que mostram o
+    # nome ao usuário viram FiestaStreet-OS, preservando "LiteDash
+    # Connect" (serviço companheiro) e os créditos GPL. O
+    # applicationId NÃO muda: atualização por cima e configurações
+    # do Abraão ficam intactas.
+    icones_b64 = repo_root / "identidade" / "icones.b64"
+    if icones_b64.is_file():
+        res_dst = litedash / "app" / "src" / "main" / "res"
+        raw = base64.b64decode(icones_b64.read_text(encoding="utf-8"))
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            for name in zf.namelist():
+                target = (res_dst / name).resolve()
+                if not str(target).startswith(str(res_dst.resolve())):
+                    return fail(f"caminho inseguro no icones.b64: {name}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(zf.read(name))
+        print(f"apply-fiesta: ícones do FiestaStreet-OS decodificados para {res_dst}")
+    else:
+        print("apply-fiesta: AVISO: identidade/icones.b64 não encontrado; "
+              "APK sai com o ícone do LiteDash.", file=sys.stderr)
+    cor_path = repo_root / "identidade" / "cor-fundo-icone.txt"
+    colors_path = litedash / "app" / "src" / "main" / "res" / "values" / "colors.xml"
+    if cor_path.is_file() and colors_path.is_file():
+        cor = cor_path.read_text(encoding="utf-8").strip()
+        colors = colors_path.read_text(encoding="utf-8")
+        linha = f'    <color name="fiesta_icon_bg">{cor}</color>\n'
+        if "fiesta_icon_bg" not in colors:
+            if "</resources>" not in colors:
+                return fail("colors.xml sem </resources>")
+            colors_path.write_text(colors.replace("</resources>", linha + "</resources>"),
+                                   encoding="utf-8")
+        print(f"apply-fiesta: cor de fundo do ícone adaptativo = {cor}")
+    for rel in (STRINGS_REL, STRINGS_EN_REL):
+        path = litedash / rel
+        if not path.is_file():
+            return fail(f"arquivo não encontrado: {path}")
+        text = path.read_text(encoding="utf-8")
+        renamed = (text.replace("LiteDash Connect", "\x00CONNECT\x00")
+                       .replace("LiteDash", "FiestaStreet-OS")
+                       .replace("\x00CONNECT\x00", "LiteDash Connect"))
+        if renamed != text:
+            path.write_text(renamed, encoding="utf-8")
+        print(f"apply-fiesta: nome FiestaStreet-OS nas strings de {rel}")
 
     # 2. Liga os pontos pequenos (Home.kt + EXTRA_PATCHES).
     files = {}

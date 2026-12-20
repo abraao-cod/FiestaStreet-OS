@@ -220,3 +220,13 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 3. Sombra e reflexo encostados nos pneus, carro sem flutuar, em tema
    claro e escuro.
 4. Farol (ILL) e luz de freio acendem sobre as peças nos 8 ângulos.
+
+## Teste 12 — Identidade (1.11.12)
+
+1. Instalar por cima: configurações e layout continuam como estavam.
+2. Ícone novo (mapa escuro, rota verde, seta branca) na gaveta de
+   apps e como tela inicial; nome FiestaStreet-OS embaixo do ícone.
+3. Ajustes → Sistema → Sobre: "FiestaStreet-OS 1.11.12" e crédito
+   "Base LiteDash (GPL-3.0)".
+4. Se a central mascarar o ícone (redondo/squircle), a seta não pode
+   estar cortada.
