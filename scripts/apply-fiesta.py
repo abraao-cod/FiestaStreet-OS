@@ -46,6 +46,11 @@ GAUGE_PANEL_REL = "app/src/main/java/com/irvingguerra/litedash/GaugePanel.kt"
 CAR_IMAGE_REL = "feature/car/src/main/java/com/irvingguerra/litedash/feature/car/CarImage.kt"
 HOME_CAR_REL = "app/src/main/java/com/irvingguerra/litedash/HomeCar.kt"
 CAR_SETTINGS_REL = "app/src/main/java/com/irvingguerra/litedash/CarSettings.kt"
+MODEL_REL = "feature/dashboard/src/main/java/com/irvingguerra/litedash/feature/dashboard/Model.kt"
+TILES_REL = "app/src/main/java/com/irvingguerra/litedash/Tiles.kt"
+PANELS_REL = "app/src/main/java/com/irvingguerra/litedash/Panels.kt"
+STRINGS_REL = "app/src/main/res/values/strings.xml"
+STRINGS_EN_REL = "app/src/main/res/values-en/strings.xml"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
 MARKER = "FiestaStreet-OS: ajuste pequeno sobre a home original"
 
@@ -54,6 +59,10 @@ PATCHES = [
     (
         "import com.irvingguerra.litedash.feature.tpms.TpmsRepository",
         "import com.irvingguerra.litedash.feature.tpms.TpmsRepository\n"
+        "import com.fiestastreetos.fiesta.FiestaAnimalsTile\n"
+        "import com.fiestastreetos.fiesta.FiestaFuelTile\n"
+        "import com.fiestastreetos.fiesta.FiestaIndicatorsTile\n"
+        "import com.fiestastreetos.fiesta.FiestaMinimapTile\n"
         "import com.fiestastreetos.fiesta.FiestaOverlay",
     ),
     (
@@ -117,7 +126,6 @@ EXTRA_PATCHES = [
         "import com.irvingguerra.litedash.feature.obd.ObdState",
         "import com.irvingguerra.litedash.feature.obd.ObdState\n"
         "import com.fiestastreetos.fiesta.FiestaCarPackage\n"
-        "import com.fiestastreetos.fiesta.FiestaRoadHud\n"
         "import com.fiestastreetos.fiesta.FiestaRoadLights",
     ),
     (
@@ -128,30 +136,7 @@ EXTRA_PATCHES = [
         "                if (pkg.id == FiestaCarPackage.CAR_ID) FiestaRoadLights(d)",
     ),
 
-    # 3. Road.kt: HUD do computador de bordo só na vista do carro em
-    #    movimento em tela grande e ao vivo (nunca na peça pequena da home
-    #    nem na prévia de personalizar). Personalização vem do dado da peça
-    #    Estrada (look.fiesta), editada no painel nativo.
-    (
-        ROAD_REL,
-        """        if (!obdOn && !gps) {
-            Box(Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) {
-                Button(stringResource(R.string.tap_to_enable), ask, primary = true)
-            }
-        }""",
-        """        if (!obdOn && !gps) {
-            Box(Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) {
-                Button(stringResource(R.string.tap_to_enable), ask, primary = true)
-            }
-        }
-        // FiestaStreet-OS: HUD aprovado (minimapa circular, indicadores,
-        // velocímetro de animais, bomba rotativa, música) só nesta vista
-        // em tela grande; a home não muda.
-        if (live && maxWidth >= 300.dp && maxHeight >= 260.dp) {
-            FiestaRoadHud(d, look.fiesta, maxWidth.value, maxHeight.value)
-        }""",
-    ),
-    # 4. MapTile.kt: expõe o mapa vivo real pro minimapa circular do HUD
+    # 4. MapTile.kt: expõe o mapa vivo real pra peça Minimapa circular
     #    (mesmo LiveMap, look neon escuro, sem overlay de cartões).
     (
         MAP_REL,
@@ -168,7 +153,7 @@ private fun rememberMapLook(d: Dependencies): MapLook {
 
 /** FiestaStreet-OS: mapa vivo real pro minimapa circular da vista do carro. */
 @Composable
-fun FiestaLiveMapCircle(d: Dependencies, modifier: Modifier = Modifier) {
+fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = Modifier) {
     LiveMap(
         d,
         MapLook(
@@ -179,71 +164,11 @@ fun FiestaLiveMapCircle(d: Dependencies, modifier: Modifier = Modifier) {
             custom = 0x0A2A4A,
         ),
         modifier,
+        tileId = tileId,
         ownCamera = true,
         overlay = false,
     )
 }""",
-    ),
-    # 5. GaugeStyles.kt: campo fiesta no RoadLook (dado da peça Estrada),
-    #    no mesmo espírito de speed/trip/tires. Padrão não se escreve.
-    (
-        GAUGE_STYLES_REL,
-        """data class RoadLook(
-    val speed: RoadSpeed = RoadSpeed.TEXT,
-    val gauge: GaugeLook = GaugeLook(),
-    val trip: Set<RoadTrip> = DEFAULT_TRIP,
-    val tires: Boolean? = null,
-) {""",
-        """data class RoadLook(
-    val speed: RoadSpeed = RoadSpeed.TEXT,
-    val gauge: GaugeLook = GaugeLook(),
-    val trip: Set<RoadTrip> = DEFAULT_TRIP,
-    val tires: Boolean? = null,
-    /** FiestaStreet-OS: elementos do HUD da vista do carro (ver FiestaHudConfig). */
-    val fiesta: String = "",
-) {""",
-    ),
-    (
-        GAUGE_STYLES_REL,
-        """            trip.takeIf { it != DEFAULT_TRIP }?.let { t -> "$TRIP=" + RoadTrip.entries.filter { it in t }.joinToString(",") { it.stored } },""",
-        """            trip.takeIf { it != DEFAULT_TRIP }?.let { t -> "$TRIP=" + RoadTrip.entries.filter { it in t }.joinToString(",") { it.stored } },
-            fiesta.takeIf { it.isNotEmpty() }?.let { "$FIESTA=$it" },""",
-    ),
-    (
-        GAUGE_STYLES_REL,
-        """    companion object {
-        private const val SPEED = "speed"
-        private const val TRIP = "trip" """.rstrip(),
-        """    companion object {
-        private const val SPEED = "speed"
-        private const val TRIP = "trip"
-        private const val FIESTA = "fiesta" """.rstrip(),
-    ),
-    (
-        GAUGE_STYLES_REL,
-        """                tires = TileTires.parse(data),
-            )""",
-        """                tires = TileTires.parse(data),
-                fiesta = parts.firstOrNull { it.startsWith("$FIESTA=") }?.removePrefix("$FIESTA=") ?: "",
-            )""",
-    ),
-    # 6. GaugePanel.kt: controles dos elementos do Fiesta no painel nativo
-    #    de personalizar a Estrada (antes do return de speed != GAUGE).
-    (
-        GAUGE_PANEL_REL,
-        "import com.irvingguerra.litedash.feature.dashboard.TileTypes",
-        "import com.irvingguerra.litedash.feature.dashboard.TileTypes\n"
-        "import com.fiestastreetos.fiesta.FiestaRoadCustomize",
-    ),
-    (
-        GAUGE_PANEL_REL,
-        """                        // Solo el número u oculta: no hay velocímetro que personalizar.
-                        if (roadLook.speed != RoadSpeed.GAUGE) return@Column""",
-        """                        // FiestaStreet-OS: mostrar/ocultar, tamanho e posição
-                        // dos elementos novos, salvos no dado da peça.
-                        FiestaRoadCustomize(roadLook.fiesta) { setRoad(roadLook.copy(fiesta = it)) }
-                        // Solo el número u oculta: no hay velocímetro que personalizar.
-                        if (roadLook.speed != RoadSpeed.GAUGE) return@Column""",
     ),
     # 7. CarImage.kt: camada de luzes sobre o giro (qualquer ângulo), sem
     #    o módulo do carro conhecer o Fiesta: quem chama passa o desenho.
@@ -297,6 +222,80 @@ fun FiestaLiveMapCircle(d: Dependencies, modifier: Modifier = Modifier) {
                     lights = if (pkg.id == FiestaCarPackage.CAR_ID) ({ frame -> FiestaCarLights(d, frame) }) else null,
                 )""",
     ),
+    # 9. Pecas nativas do Fiesta (correcao de rumo 19/12/2026: nada de
+    #    HUD sobreposto; elementos como pecas da grade, no design do
+    #    sistema, arrastaveis/redimensionaveis em Personalizar).
+    (
+        MODEL_REL,
+        '    const val APP = "app"',
+        '    const val APP = "app"\n'
+        '    // FiestaStreet-OS: pecas do computador de bordo.\n'
+        '    const val FIESTA_MINIMAP = "fiesta_minimap"\n'
+        '    const val FIESTA_FUEL = "fiesta_fuel"\n'
+        '    const val FIESTA_ANIMALS = "fiesta_animals"\n'
+        '    const val FIESTA_INDICATORS = "fiesta_indicators"',
+    ),
+    (
+        TILES_REL,
+        "    TileSpec(TileTypes.APP, R.string.tile_app, SizeLimits(2, 2), 2 to 2, R.string.tile_app_help),",
+        "    TileSpec(TileTypes.APP, R.string.tile_app, SizeLimits(2, 2), 2 to 2, R.string.tile_app_help),\n"
+        "    // FiestaStreet-OS: tamanhos iniciais iguais as pecas vizinhas.\n"
+        "    TileSpec(TileTypes.FIESTA_MINIMAP, R.string.tile_fiesta_minimap, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_minimap_help),\n"
+        "    TileSpec(TileTypes.FIESTA_FUEL, R.string.tile_fiesta_fuel, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_fuel_help),\n"
+        "    TileSpec(TileTypes.FIESTA_ANIMALS, R.string.tile_fiesta_animals, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_animals_help),\n"
+        "    TileSpec(TileTypes.FIESTA_INDICATORS, R.string.tile_fiesta_indicators, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_indicators_help),",
+    ),
+    (
+        HOME_REL,
+        """        TileTypes.APP -> {""",
+        """        TileTypes.FIESTA_MINIMAP -> FiestaMinimapTile(d, p.id)
+        TileTypes.FIESTA_FUEL -> FiestaFuelTile(d)
+        TileTypes.FIESTA_ANIMALS -> FiestaAnimalsTile(d)
+        TileTypes.FIESTA_INDICATORS -> FiestaIndicatorsTile(d) { actions.onPanel(Panel.Workshop) }
+        TileTypes.APP -> {""",
+    ),
+    (
+        PANELS_REL,
+        "TileTypes.SPEEDOMETER, TileTypes.GAUGE, TileTypes.TIRES, TileTypes.WORKSHOP, TileTypes.TRIP)),",
+        "TileTypes.SPEEDOMETER, TileTypes.GAUGE, TileTypes.TIRES, TileTypes.WORKSHOP, TileTypes.TRIP,\n"
+        "        TileTypes.FIESTA_MINIMAP, TileTypes.FIESTA_FUEL, TileTypes.FIESTA_ANIMALS, TileTypes.FIESTA_INDICATORS)),",
+    ),
+    (
+        PANELS_REL,
+        "    TileTypes.TIRES -> Icons.tire",
+        "    TileTypes.TIRES -> Icons.tire\n"
+        "    TileTypes.FIESTA_MINIMAP -> Icons.map\n"
+        "    TileTypes.FIESTA_FUEL -> Icons.tachometer\n"
+        "    TileTypes.FIESTA_ANIMALS -> Icons.speed\n"
+        "    TileTypes.FIESTA_INDICATORS -> Icons.engine",
+    ),
+    (
+        STRINGS_REL,
+        "</resources>",
+        '    <string name="tile_fiesta_minimap">Minimapa circular</string>\n'
+        '    <string name="tile_fiesta_minimap_help">Mapa vivo redondo, com sua posição e direção.</string>\n'
+        '    <string name="tile_fiesta_fuel">Bomba de gasolina</string>\n'
+        '    <string name="tile_fiesta_fuel_help">Autonomia, consumo médio e instantâneo, alternando.</string>\n'
+        '    <string name="tile_fiesta_animals">Velocímetro de animais</string>\n'
+        '    <string name="tile_fiesta_animals_help">Velocidade real na escala dos animais, com digital.</string>\n'
+        '    <string name="tile_fiesta_indicators">Indicadores</string>\n'
+        '    <string name="tile_fiesta_indicators_help">Arrefecimento, check engine e farol.</string>\n'
+        "</resources>",
+    ),
+    (
+        STRINGS_EN_REL,
+        "</resources>",
+        '    <string name="tile_fiesta_minimap">Circular minimap</string>\n'
+        '    <string name="tile_fiesta_minimap_help">Round live map with your position and heading.</string>\n'
+        '    <string name="tile_fiesta_fuel">Fuel pump</string>\n'
+        '    <string name="tile_fiesta_fuel_help">Range, average and instant consumption, rotating.</string>\n'
+        '    <string name="tile_fiesta_animals">Animal speedometer</string>\n'
+        '    <string name="tile_fiesta_animals_help">Real speed on the animal scale, with digital readout.</string>\n'
+        '    <string name="tile_fiesta_indicators">Indicators</string>\n'
+        '    <string name="tile_fiesta_indicators_help">Coolant, check engine and headlights.</string>\n'
+        "</resources>",
+    ),
+
 ]
 
 

@@ -380,14 +380,14 @@ fun AnimalSpeedometer(speedKmh: Float?, modifier: Modifier = Modifier) {
  * (LocalHomeCovered) e o desenho é o vetorial em cache do LiteDash.
  */
 @Composable
-fun FiestaCircularMinimap(d: Dependencies, speedKmh: Float?, modifier: Modifier = Modifier) {
+fun FiestaCircularMinimap(d: Dependencies, speedKmh: Float?, modifier: Modifier = Modifier, tileId: String? = null) {
     Box(
         modifier
-            .size(154.dp)
+            .fillMaxSize()
             .clip(CircleShape)
             .border(2.dp, Color(0xFF35D0FF), CircleShape),
     ) {
-        FiestaLiveMapCircle(d, Modifier.fillMaxSize())
+        FiestaLiveMapCircle(d, tileId, Modifier.fillMaxSize())
         val instruction = d.navigation.instruction
         Box(
             Modifier

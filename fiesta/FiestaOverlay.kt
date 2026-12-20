@@ -36,8 +36,9 @@ import kotlinx.coroutines.withContext
  * Camada do FiestaStreet-OS sobre a home original do LiteDash (ajuste
  * pequeno, decisão do Abraão em 19/12/2026): só a pastilha de temperatura
  * do arrefecimento no canto superior direito e o alerta acima de 110 °C.
- * O HUD do computador de bordo (minimapa, animais, bomba, música) vive só
- * na vista do carro em movimento, ver [FiestaRoadHud].
+ * Os elementos do computador de bordo são peças nativas da grade
+ * (ver FiestaTiles.kt); aqui só pastilha, alerta de arrefecimento e
+ * alerta Ligue o farol.
  *
  * Sem dado do OBD, a pastilha mostra "— °C" e nunca inventa valor. O OBD é
  * o do próprio LiteDash ([rememberObd]): mesma conexão ELM327.
@@ -89,6 +90,7 @@ fun FiestaOverlay(
     }
 
     Box(Modifier.fillMaxSize()) {
+        Box(Modifier.align(Alignment.TopCenter)) { FiestaHeadlightAlert(d) }
         val pillColor = when {
             temp == null -> Color(0xE62A3442)
             temp > FiestaConfig.COOLANT_ALERT_C -> Color(0xE6D32F2F)

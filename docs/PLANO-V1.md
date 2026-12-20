@@ -302,3 +302,31 @@ ficar sob a barra lateral direita.
 - Pastilha Arrefecimento abaixo da barra superior (72 dp) e fora da
   barra lateral direita (92 dp quando BarPosition.RIGHT); faixa de
   alerta idem (116 dp). Visível em qualquer tema, claro ou escuro.
+
+### Correção de rumo na 1.11.8 — peças nativas, sem HUD sobreposto
+
+Abraão testou a 1.11.7 no celular e rejeitou: HUD sobreposto gigante,
+desproporcional, fora do design, minimapa estático. A auditoria
+horizontal acima continua valendo, mas a entrega muda:
+
+- **HUD removido**: FiestaRoadHud/FiestaHudConfig esvaziados, patches
+  do HUD e do painel de personalizar a Estrada retirados do
+  apply-fiesta. Nada flutua sobre o sistema.
+- **Peças nativas da grade**, registradas como as do LiteDash
+  (TileTypes em Model.kt, TileSpecs em Tiles.kt, TileContent em
+  Home.kt, grupo/ícone em Panels.kt, strings es/en): Minimapa
+  circular, Bomba de gasolina, Velocímetro de animais e Indicadores.
+  Mesmo Card do core/ui (cantos/vidro do tema), tamanhos iniciais
+  iguais às peças vizinhas (6×4 / 6×2 células), arrastáveis e
+  redimensionáveis em Personalizar, oferecidas em Adicionar widget
+  (grupo Seu carro). Música não duplica: a peça nativa já existe.
+- **Minimapa funciona**: é o LiveMap nativo (posição/direção do GPS,
+  tileId próprio), o mesmo da peça Mapa; estático só sem posição GPS,
+  como o mapa nativo. Conteúdo escala pra caber na célula sem corte
+  em 1024×600, em todos os temas.
+- **Animais sem emoji**: nomes limpos na escala, ponteiro e digital
+  reais, proporcionais à célula.
+- **Mantidos**: pastilha Arrefecimento (abaixo da barra superior,
+  fora da lateral direita), alerta Ligue o farol (faixa no overlay,
+  som/voz 30 s), luzes do Rocam nos 8 ângulos, bomba alternando 3 s,
+  dados reais sem inventar.

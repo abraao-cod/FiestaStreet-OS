@@ -162,3 +162,16 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 4. Alertas: "Ligue o farol" acima de 5 km/h e faixa de
    arrefecimento >110 °C aparecem dentro da tela em qualquer
    tamanho de peça.
+
+## Teste 8 — Peças nativas (1.11.8, sem HUD)
+
+1. Adicionar widget → grupo Seu carro: Minimapa circular, Bomba de
+   gasolina, Velocímetro de animais e Indicadores aparecem na lista.
+2. Adicionar cada uma: mesmo cartão/cantos das peças nativas,
+   proporcionais, arrastar e redimensionar em Personalizar igual aos
+   widgets do sistema; nada gigante nem cortado em 1024×600.
+3. Minimapa se move com posição/direção (GPS); sem GPS mostra o
+   estado de espera do mapa nativo, sem fingir posição.
+4. Vista do carro (tocar na Estrada): sem HUD sobreposto; estrada,
+   farol e freio como antes. Pastilha e "Ligue o farol" na home.
+5. Trocar temas claro/escuro: peças acompanham o tema.
