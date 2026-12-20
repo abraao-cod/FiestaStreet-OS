@@ -147,8 +147,8 @@ EXTRA_PATCHES = [
         // FiestaStreet-OS: HUD aprovado (minimapa circular, indicadores,
         // velocímetro de animais, bomba rotativa, música) só nesta vista
         // em tela grande; a home não muda.
-        if (live && maxWidth >= 700.dp && maxHeight >= 400.dp) {
-            FiestaRoadHud(d, look.fiesta)
+        if (live && maxWidth >= 300.dp && maxHeight >= 260.dp) {
+            FiestaRoadHud(d, look.fiesta, maxWidth.value, maxHeight.value)
         }""",
     ),
     # 4. MapTile.kt: expõe o mapa vivo real pro minimapa circular do HUD

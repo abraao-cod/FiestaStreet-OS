@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.irvingguerra.litedash.BarPosition
 import com.irvingguerra.litedash.Dependencies
 import com.irvingguerra.litedash.core.vehicle.Signal
 import com.irvingguerra.litedash.core.vehicle.watch
@@ -97,7 +98,9 @@ fun FiestaOverlay(
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 10.dp, end = 12.dp)
+                // Abaixo da barra superior (64 dp) e fora da barra lateral
+                // direita, em qualquer tema: nunca cortada nem escondida.
+                .padding(top = 72.dp, end = if (d.prefs.barPosition == BarPosition.RIGHT) 92.dp else 12.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(pillColor)
                 .clickable(onClick = onOpenObd)
@@ -116,7 +119,7 @@ fun FiestaOverlay(
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 52.dp)
+                    .padding(start = 12.dp, end = if (d.prefs.barPosition == BarPosition.RIGHT) 92.dp else 12.dp, top = 116.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFFD32F2F))
                     .padding(12.dp),

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import com.irvingguerra.litedash.core.ui.Label
 import com.irvingguerra.litedash.core.ui.LocalColors
@@ -81,8 +82,16 @@ object FiestaHudConfig {
 }
 
 /** Aplica tamanho (escala) do elemento configurado. */
-fun Modifier.fiestaHudScale(item: FiestaHudItem): Modifier =
-    graphicsLayer { scaleX = item.scale; scaleY = item.scale }
+fun Modifier.fiestaHudScale(item: FiestaHudItem, fit: Float = 1f): Modifier =
+    graphicsLayer {
+        // Origem na ancora: escalar nunca empurra o elemento pra fora da tela.
+        transformOrigin = TransformOrigin(
+            when (item.anchor) { "tl", "bl" -> 0f; "tr", "br" -> 1f; else -> 0.5f },
+            if (item.anchor.startsWith("t")) 0f else 1f,
+        )
+        scaleX = item.scale * fit
+        scaleY = item.scale * fit
+    }
 
 /**
  * Controles de personalização, chamados do painel nativo da Estrada

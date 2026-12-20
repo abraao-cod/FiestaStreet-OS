@@ -45,7 +45,25 @@ import kotlinx.coroutines.delay
  * inventa valor. Sem ABS, sem Jarvis.
  */
 @Composable
-fun FiestaRoadHud(d: Dependencies, configData: String = "") {
+fun FiestaRoadHud(d: Dependencies, configData: String = "", widthDp: Float = 1024f, heightDp: Float = 600f) {
+    // Adaptacao horizontal (19/12/2026): a multimidia fica presa deitada e
+    // cada tema da a peca Estrada um tamanho; o HUD se adapta ao tamanho
+    // real da vista pra nenhum dado importante sumir. Grande = completo;
+    // medio (tela dividida, peca larga) = completo reduzido; pequeno
+    // (peca dos temas Pista/Esmeralda/Bosque) = indicadores + bomba +
+    // alertas, que sao o dado importante; minimapa/animais/musica voltam
+    // na vista grande ao tocar no carro.
+    val tier = when {
+        widthDp >= 700f && heightDp >= 400f -> 2
+        widthDp >= 480f && heightDp >= 320f -> 1
+        else -> 0
+    }
+    val fit = when (tier) {
+        2 -> minOf(1f, widthDp / 1024f, heightDp / 600f).coerceAtLeast(0.8f)
+        1 -> 0.66f
+        else -> 0.8f
+    }
+    val alertTop = when (tier) { 2 -> 196.dp; 1 -> 120.dp; else -> 56.dp }
     val hud = FiestaHudConfig.parse(configData)
     val context = LocalContext.current
     val prefs = remember { FiestaPrefs(context) }
@@ -158,14 +176,14 @@ fun FiestaRoadHud(d: Dependencies, configData: String = "") {
         // Minimapa neon circular no lugar do círculo, topo central. É o mapa
         // vivo real do LiteDash (LiveMap) recortado em círculo; a próxima
         // curva só aparece com navegação ativa, senão modo Livre.
-        hud.getValue(FiestaHudElement.MINIMAP).takeIf { it.show }?.let { item ->
+        hud.getValue(FiestaHudElement.MINIMAP).takeIf { it.show && tier > 0 }?.let { item ->
             FiestaCircularMinimap(
                 d = d,
                 speedKmh = speed,
                 modifier = Modifier
                     .align(item.alignment)
                     .padding(14.dp)
-                    .fiestaHudScale(item),
+                    .fiestaHudScale(item, fit),
             )
         }
 
@@ -180,17 +198,17 @@ fun FiestaRoadHud(d: Dependencies, configData: String = "") {
                 modifier = Modifier
                     .align(item.alignment)
                     .padding(14.dp)
-                    .fiestaHudScale(item),
+                    .fiestaHudScale(item, fit),
             )
         }
 
-        hud.getValue(FiestaHudElement.ANIMALS).takeIf { it.show }?.let { item ->
+        hud.getValue(FiestaHudElement.ANIMALS).takeIf { it.show && tier > 0 }?.let { item ->
             AnimalSpeedometer(
                 speedKmh = speed,
                 modifier = Modifier
                     .align(item.alignment)
                     .padding(14.dp)
-                    .fiestaHudScale(item),
+                    .fiestaHudScale(item, fit),
             )
         }
 
@@ -202,17 +220,17 @@ fun FiestaRoadHud(d: Dependencies, configData: String = "") {
                 modifier = Modifier
                     .align(item.alignment)
                     .padding(14.dp)
-                    .fiestaHudScale(item),
+                    .fiestaHudScale(item, fit),
             )
         }
 
-        hud.getValue(FiestaHudElement.MUSIC).takeIf { it.show }?.let { item ->
+        hud.getValue(FiestaHudElement.MUSIC).takeIf { it.show && tier > 0 }?.let { item ->
             FiestaMusicWidget(
                 d = d,
                 modifier = Modifier
                     .align(item.alignment)
                     .padding(14.dp)
-                    .fiestaHudScale(item),
+                    .fiestaHudScale(item, fit),
             )
         }
 
@@ -220,7 +238,7 @@ fun FiestaRoadHud(d: Dependencies, configData: String = "") {
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 196.dp)
+                    .padding(top = alertTop)
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color(0xE65A3700))
                     .padding(horizontal = 18.dp, vertical = 10.dp),
@@ -242,7 +260,7 @@ fun FiestaRoadHud(d: Dependencies, configData: String = "") {
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 196.dp)
+                    .padding(start = 12.dp, end = 12.dp, top = alertTop)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFFD32F2F))
                     .padding(12.dp),

@@ -261,3 +261,44 @@ pra todos os temas e todos os ângulos do carro.
   quadros 00,01,02,03,04,05,07 (06 trás: nenhum); lanterna em
   00,01,03,04,05,06,07 (02 frente: nenhuma). Posições estimadas
   visualmente, calibrar no carro.
+
+### v1.11.8 — Horizontal sempre completa (auditoria por tema)
+
+Pedido do Abraão (19/12/2026 23:59): temas têm visão horizontal e
+vertical diferentes e a multimídia fica presa na horizontal; as duas
+visões adaptadas pra horizontal, sem perder dado importante.
+
+**Como o LiteDash decide:** cada Design é um Template calculado pra
+grade real (`Template.layout`, feature/dashboard/Model.kt): ramo
+`vertical` (linhas ≥ colunas), `ultra` (≥2,6:1) ou horizontal comum.
+Em 1024×600 a 160 dpi, com barra lateral (76 dp) e barra superior
+(64 dp), o tabuleiro é ~928×526 dp, grade de template 9×5: ramo
+horizontal comum em todos os Designs. Nenhum tema usa o layout
+vertical deitado, e nenhum dado importante só existe no vertical:
+Ruta vertical tem clima/velocidade em peças e a horizontal não (a
+velocidade vai na peça Estrada/HUD); Columna vertical tem
+velocímetro e a horizontal não (idem); Grafito horizontal troca o
+carro por música (carro volta ao tocar/hero Estrada). Os demais
+(Grafito, Nube, Pista, Neón, Esmeralda, Bosque) mostram o mesmo
+conjunto de dados nos dois ramos, só rearranjado.
+
+**O problema real era nosso:** o HUD da 1.11.7 só aparecia com a peça
+Estrada ≥700×400 dp. Nos tamanhos padrão dos temas em 1024×600 a peça
+é bem menor (Pista ~309×316, Esmeralda ~309×316, Bosque ~412×316,
+Ruta ~412×421, Columna ~515×526) e na tela dividida ~512 de largura:
+o HUD inteiro sumia, com indicadores, bomba e alertas. E a pastilha
+Arrefecimento ficava sobre a barra superior (topo 10 dp) e podia
+ficar sob a barra lateral direita.
+
+**Correção:**
+- HUD adaptativo por tamanho real da vista: grande (≥700×400)
+  completo; médio (≥480×320, tela dividida/peça larga) completo
+  reduzido (0,66); pequeno (≥300×260, peça padrão dos temas)
+  indicadores + bomba + alertas — minimapa/animais/música voltam na
+  vista grande ao tocar no carro. Alertas com topo proporcional
+  (196/120/56 dp), nunca fora da tela.
+- Escala com origem na âncora: aumentar/reduzir nunca empurra o
+  elemento pra fora da tela.
+- Pastilha Arrefecimento abaixo da barra superior (72 dp) e fora da
+  barra lateral direita (92 dp quando BarPosition.RIGHT); faixa de
+  alerta idem (116 dp). Visível em qualquer tema, claro ou escuro.

@@ -147,3 +147,18 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
    desligado (ILL aprendido) aparece "Ligue o farol" com som/voz a cada
    30 s, some ao ligar ou baixar a velocidade. Check engine só com código
    de falha lido. Sem ABS, sem Jarvis.
+
+## Teste 7 — Horizontal em todos os temas (1.11.8)
+
+1. Em 1024×600 deitado, trocar um a um os Designs (Grafito, Nube,
+   Pista, Ruta, Neón, Esmeralda, Bosque/Natal): pastilha
+   "Arrefecimento" sempre visível abaixo da barra superior, sem
+   corte, inclusive com a barra de apps à direita.
+2. Com a peça Estrada no tamanho padrão de cada tema (sem tocar pra
+   ampliar): indicadores (temperatura/check/farol) e bomba visíveis
+   sobre a via; minimapa/animais/música só na vista grande.
+3. Tocar no carro (vista grande) e na tela dividida: HUD completo,
+   nada cortado nas bordas, em tema claro e escuro.
+4. Alertas: "Ligue o farol" acima de 5 km/h e faixa de
+   arrefecimento >110 °C aparecem dentro da tela em qualquer
+   tamanho de peça.
