@@ -38,6 +38,8 @@ import zipfile
 
 EXPECTED_COMMIT = "a03f3d7"
 HOME_REL = "app/src/main/java/com/irvingguerra/litedash/Home.kt"
+APP_REL = "app/src/main/java/com/irvingguerra/litedash/LiteDashApp.kt"
+ROAD_REL = "app/src/main/java/com/irvingguerra/litedash/Road.kt"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
 MARKER = "FiestaStreet-OS: ajuste pequeno sobre a home original"
 
@@ -73,6 +75,50 @@ PATCHES = [
         "        // La app de música elegida en Ajustes, o Spotify primero.\n"
         "        d.music.preferred?.let { d.apps.firstOf(apps, it) }\n"
         "            ?: d.apps.firstOf(apps, \"com.spotify.music\", *MUSIC_PACKAGES),",
+    ),
+]
+
+# Patches fora do Home.kt, tambem minimos (decisao do Abraao no video de
+# 19/12/2026: o Rocam tem que aparecer em Ajustes -> Seu carro -> Modelos
+# como os outros carros e viver na vista da via, sem bloco estatico).
+# 1. LiteDashApp.kt: instalar o pacote do Rocam ANTES do prefetch que
+#    escaneia filesDir/cars/ -- era por isso que ele nao aparecia na
+#    lista: a copia so acontecia depois, na home, e o repositorio ja
+#    tinha lido o disco. A lista de modelos baixados le os instalados
+#    do disco, entao com o pacote la antes do escaneamento ele entra e
+#    e selecionavel igual aos do catalogo remoto.
+# 2. Road.kt: sobre o quadro traseiro do Rocam na vista da via (que ja
+#    movimenta a estrada com a velocidade), a camada de luzes
+#    FiestaRoadLights (freio pela derivada de velocidade, farol pelo
+#    sinal ILL). So quando o modelo escolhido e o Rocam.
+EXTRA_PATCHES = [
+    (
+        APP_REL,
+        "import com.irvingguerra.litedash.feature.car.CarRepository",
+        "import com.irvingguerra.litedash.feature.car.CarRepository\n"
+        "import com.fiestastreetos.fiesta.FiestaCarPackage",
+    ),
+    (
+        APP_REL,
+        "        CarRepository.prefetch(this)",
+        "        // FiestaStreet-OS: pacote do Rocam no disco antes do escaneamento,\n"
+        "        // pra ele aparecer em Ajustes -> Seu carro -> Modelos como os outros.\n"
+        "        FiestaCarPackage.installIfNeeded(this)\n"
+        "        CarRepository.prefetch(this)",
+    ),
+    (
+        ROAD_REL,
+        "import com.irvingguerra.litedash.feature.obd.ObdState",
+        "import com.irvingguerra.litedash.feature.obd.ObdState\n"
+        "import com.fiestastreetos.fiesta.FiestaCarPackage\n"
+        "import com.fiestastreetos.fiesta.FiestaRoadLights",
+    ),
+    (
+        ROAD_REL,
+        "                CarStill(d.cars, pkg, d.prefs.carPaint, Modifier.fillMaxSize(), turn = REAR_TURN, onReady = onReady, reflection = false)",
+        "                CarStill(d.cars, pkg, d.prefs.carPaint, Modifier.fillMaxSize(), turn = REAR_TURN, onReady = onReady, reflection = false)\n"
+        "                // FiestaStreet-OS: farol (ILL) e luz de freio sobre a traseira do Rocam.\n"
+        "                if (pkg.id == FiestaCarPackage.CAR_ID) FiestaRoadLights(d)",
     ),
 ]
 
@@ -167,26 +213,36 @@ def main() -> int:
     version_path.write_text(version_text, encoding="utf-8")
     print(f"apply-fiesta: versão da build FiestaStreet-OS = {version}")
 
-    # 2. Liga o Home.kt (3 pontos pequenos; ver PATCHES).
-    home_path = litedash / HOME_REL
-    if not home_path.is_file():
-        return fail(f"Home.kt não encontrado: {home_path}")
-    text = home_path.read_text(encoding="utf-8")
-    if MARKER in text:
-        print("apply-fiesta: Home.kt já ligado, nada a mudar.")
-        return 0
-    # Valida todas as âncoras antes de alterar qualquer coisa.
-    for anchor, _ in PATCHES:
-        count = text.count(anchor)
+    # 2. Liga os pontos pequenos (Home.kt + EXTRA_PATCHES).
+    files = {}
+    for rel in [HOME_REL] + [rel for rel, _, _ in EXTRA_PATCHES]:
+        path = litedash / rel
+        if not path.is_file():
+            return fail(f"arquivo não encontrado: {path}")
+        files[rel] = path.read_text(encoding="utf-8")
+    # Cada ponto é idempotente sozinho: se a substituição já está lá
+    # (rodar de novo, ou cópia já ligada por versão anterior do script),
+    # pula; senão a âncora tem que existir exatamente 1x.
+    all_patches = [(HOME_REL, a, r) for a, r in PATCHES] + EXTRA_PATCHES
+    pending = []
+    for rel, anchor, replacement in all_patches:
+        if replacement in files[rel]:
+            continue
+        count = files[rel].count(anchor)
         if count != 1:
             return fail(
-                f"âncora encontrada {count}x (esperado 1x) em {HOME_REL}:\n"
+                f"âncora encontrada {count}x (esperado 1x) em {rel}:\n"
                 f"    {anchor[:90]}..."
             )
-    for anchor, replacement in PATCHES:
-        text = text.replace(anchor, replacement)
-    home_path.write_text(text, encoding="utf-8")
-    print(f"apply-fiesta: Home.kt ligado ({len(PATCHES)} pontos pequenos).")
+        pending.append((rel, anchor, replacement))
+    if not pending:
+        print("apply-fiesta: já ligado, nada a mudar.")
+        return 0
+    for rel, anchor, replacement in pending:
+        files[rel] = files[rel].replace(anchor, replacement)
+    for rel, text in files.items():
+        (litedash / rel).write_text(text, encoding="utf-8")
+    print(f"apply-fiesta: ligado ({len(pending)} pontos pequenos).")
     print("apply-fiesta: OK.")
     return 0
 

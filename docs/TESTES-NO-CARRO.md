@@ -64,26 +64,45 @@ do clone do ELM327.
 - Se o Zlink conectou normalmente com o FiestaStreet-OS como launcher.
 - Qualquer travamento ou lentidão (a multimídia tem 4 GB de RAM e CPU A53).
 
-## Teste 5 — modelo do Rocam: farol e luz de freio (novo, 19/12/2026)
+## Teste 5 — Rocam no modelo nativo: selecionar, via, farol e freio (19/12/2026)
 
-O modelo do Fiesta Rocam fica no canto inferior esquerdo da home, com a
-pastilha de temperatura mantida no canto superior direito.
+Mudança pedida no vídeo narrado: nada de bloco estático do carro na home
+("não é um papel de parede"). O Rocam agora vive no modelo nativo do
+LiteDash, igual aos outros carros, e a pastilha de arrefecimento continua
+no canto superior direito da home.
 
-Farol (parado, pode ser na garagem):
-1. Se o texto embaixo do modelo disser "toque p/ testar", o LiteDash ainda
-   não aprendeu o sinal do farol: ir em Ajustes → Aparência → "Quando é
-   noite?" → Luces del auto → Aprender, seguindo os passos (foto com farol
-   desligado, foto com farol ligado). É o mesmo sinal ILL que acende os
-   LEDs dos botões da central.
-2. Ligar o farol do carro: o farol do modelo acende (feixe amarelo) junto
-   com os LEDs dos botões. Desligar: apaga.
-3. Toque no modelo alterna manual (ligado → desligado → automático), pra
-   testar o desenho mesmo sem o sinal aprendido.
-4. Anotar: aprendeu de primeira? Qual ajuste ele escolheu? Atraso?
+Selecionar o carro:
+1. Abrir Ajustes → Seu carro → Modelos. Em "Modelos baixados" tem que
+   aparecer **Ford Fiesta Rocam Sedan** junto dos outros (se nenhum modelo
+   estava escolhido, ele já vem pré-selecionado).
+2. Tocar nele pra selecionar. Na aba do carro, o giro 360° mostra o Rocam
+   prata; a cor pode ser trocada no seletor como nos outros modelos.
+3. Se NÃO aparecer: fechar e reabrir o app uma vez (o pacote é instalado
+   antes do escaneamento na abertura) e conferir de novo. Anotar o que
+   aparece na lista.
+
+Vista da via (traseira + estrada se movimentando):
+1. Na home, abrir a peça/tela da via (carro de costas na estrada). Tem que
+   ser a TRASEIRA do Rocam, no sentido da via, com as faixas se
+   movimentando conforme a velocidade (OBD ou GPS), fluido igual aos
+   carros do sistema.
+2. Trocar o tema (claro/escuro, designs): o carro acompanha o tema, sem
+   bloco destoando.
+
+Farol pelo ILL (parado, pode ser na garagem):
+1. Se o LiteDash ainda não aprendeu o sinal do farol: Ajustes → Aparência
+   → "Quando é noite?" → Luces del auto → Aprender, seguindo os passos
+   (foto com farol desligado, foto com farol ligado). É o mesmo sinal ILL
+   que acende os LEDs dos botões da central.
+2. Com a vista da via aberta, ligar o farol do carro: o feixe amarelo
+   clareia a estrada à frente do modelo. Desligar o farol real: o feixe
+   apaga junto.
+3. Anotar: aprendeu de primeira? Atraso entre farol real e feixe?
 
 Luz de freio (andando, passageiro observando):
-1. Acelerar até uns 40 km/h e frear normal até ~25: a lanterna traseira do
-   modelo deve acender forte (vermelho vivo + brilho) durante a redução.
+1. Acelerar até uns 40 km/h e frear normal até ~25: as lanternas
+   traseiras do modelo acendem forte (vermelho vivo + brilho) durante a
+   redução.
 2. Soltar o freio e manter velocidade: apaga em ~1 s, sem piscar.
 3. Reduzir só tirando o pé (sem freio): idealmente NÃO acende, ou acende
    só em redução forte. Anotar se acendeu.

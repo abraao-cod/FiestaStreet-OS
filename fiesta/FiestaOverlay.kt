@@ -58,10 +58,15 @@ fun FiestaOverlay(
     val prefs = remember { FiestaPrefs(context) }
 
     // Instala o pacote do Rocam na pasta de carros do LiteDash (uma vez).
+    // O normal é já vir instalado pelo patch em LiteDashApp.kt, antes do
+    // escaneamento do catálogo; aqui é só rede de segurança. Se nenhum
+    // modelo estiver escolhido, pré-seleciona o Rocam (a escolha do
+    // usuário em Ajustes → Seu carro sempre vence depois).
     LaunchedEffect(Unit) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             FiestaCarPackage.installIfNeeded(context)
         }
+        if (d.prefs.carModel == null) d.prefs.carModel = FiestaCarPackage.CAR_ID
     }
 
     // Liga o OBD do LiteDash (se o usuário deixou o automático ligado) e
@@ -106,15 +111,11 @@ fun FiestaOverlay(
     }
 
     Box(Modifier.fillMaxSize()) {
-        // Modelo do Fiesta Rocam (canto inferior esquerdo): farol pelo
-        // sinal ILL aprendido pelo LiteDash, luz de freio pela queda de
-        // velocidade. Toque alterna o farol manual. Ver FiestaCarModel.kt.
-        FiestaCarModel(
-            d = d,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 12.dp, bottom = 64.dp),
-        )
+        // Sem bloco de carro nosso na home (decisão do Abraão no vídeo de
+        // 19/12/2026): o Rocam vive no modelo nativo do LiteDash,
+        // selecionável em Ajustes → Seu carro e de costas na vista da
+        // via, com farol/freio de FiestaRoadLights. Aqui fica só a
+        // pastilha de arrefecimento e o alerta.
 
         // Pastilha de temperatura (canto superior direito, sobre a home).
         Box(

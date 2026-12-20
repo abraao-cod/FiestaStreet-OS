@@ -197,3 +197,22 @@ da Essgoo atende; ele é feito para rodar até em central de 1 GB, então os
 4 GB dela estão folgados. Funções que dependem de hardware que a central
 pode não ter (TPMS, rádio FM de fábrica, mandos de volante, GPS) continuam
 presentes e desligadas por padrão — não foram removidas.
+
+### Correção 19/12/2026 (vídeo narrado) — Rocam no modelo nativo, v1.11.6
+
+O bloco estático do Rocam na home foi rejeitado ("não combina com o tema",
+"não é um papel de parede") e removido; a pastilha de arrefecimento fica.
+Diagnóstico de por que o Rocam não aparecia em Ajustes → Seu carro →
+Modelos: a lista lê os pacotes instalados em `filesDir/cars/` num
+escaneamento feito na abertura do app (`CarRepository.prefetch` em
+`LiteDashApp.onCreate`), mas nosso pacote só era copiado depois, pela
+home — o repositório já tinha lido o disco. Correção com 2 patches
+mínimos novos no `scripts/apply-fiesta.py` (além dos 3 do `Home.kt`):
+instalar o pacote em `LiteDashApp.kt` antes do prefetch, e desenhar
+`FiestaRoadLights` sobre o quadro traseiro do Rocam em `Road.kt` (vista
+da via, que já movimenta a estrada com a velocidade; traseira é o quadro
+`giro/06.webp`, REAR_TURN 0.75 × 8). Freio pela derivada de velocidade
+(BrakeLight, limiares intactos), farol clareando a via pelo
+`rememberLightsNight` (sinal ILL). Sem modelo escolhido, o Rocam é
+pré-selecionado; a escolha do usuário sempre vence. Como o carro é o
+modelo nativo, acompanha tema claro/escuro automaticamente.

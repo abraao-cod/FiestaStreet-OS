@@ -16,7 +16,7 @@ import java.io.File
  */
 object FiestaCarPackage {
     private const val ASSET_DIR = "carro-rocam"
-    private const val CAR_ID = "ford-fiesta-rocam-sedan-2014"
+    const val CAR_ID = "ford-fiesta-rocam-sedan-2014"
 
     fun installIfNeeded(context: Context) {
         runCatching {
