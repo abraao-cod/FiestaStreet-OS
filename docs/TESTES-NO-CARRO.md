@@ -175,3 +175,8 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 4. Vista do carro (tocar na Estrada): sem HUD sobreposto; estrada,
    farol e freio como antes. Pastilha e "Ligue o farol" na home.
 5. Trocar temas claro/escuro: peças acompanham o tema.
+6. Persistência (bug da 1.11.7: fechar configurações não salvava):
+   adicionar as 4 peças, mover/redimensionar, fechar Personalizar,
+   fechar e reabrir o app: peças no mesmo lugar e tamanho. A
+   persistência é a do sistema (DashboardStore grava o acomodo a cada
+   mudança, sem depender de botão salvar/fechar).

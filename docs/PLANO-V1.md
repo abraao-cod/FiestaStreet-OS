@@ -330,3 +330,8 @@ horizontal acima continua valendo, mas a entrega muda:
   fora da lateral direita), alerta Ligue o farol (faixa no overlay,
   som/voz 30 s), luzes do Rocam nos 8 ângulos, bomba alternando 3 s,
   dados reais sem inventar.
+- **Persistência**: o bug da 1.11.7 (fechar configurações não salvava
+  as escolhas do HUD) morre com o HUD: peças nativas salvam pelo
+  DashboardStore do LiteDash a cada mudança de acomodo
+  (DashboardState.change → store.save), sem botão salvar. Movimento
+  da estrada e dados reais, elogiados pelo Abraão, preservados.
