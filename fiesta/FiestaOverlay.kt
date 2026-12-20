@@ -1,7 +1,6 @@
 package com.fiestastreetos.fiesta
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,19 +33,22 @@ import kotlinx.coroutines.withContext
 
 /**
  * Camada do FiestaStreet-OS sobre a home original do LiteDash (ajuste
- * pequeno, decisão do Abraão em 19/12/2026): só a pastilha de temperatura
- * do arrefecimento no canto superior direito e o alerta acima de 110 °C.
- * Os elementos do computador de bordo são peças nativas da grade
- * (ver FiestaTiles.kt); aqui só pastilha, alerta de arrefecimento e
- * alerta Ligue o farol.
+ * pequeno, decisão do Abraão em 19/12/2026): só os alertas — arrefecimento
+ * acima de 110 °C (banner + som/voz) e Ligue o farol. A pastilha fixa de
+ * temperatura que ficava no canto superior direito foi removida a pedido
+ * do Abraão em 20/12/2026 (aparecia cortada e fora do padrão do sistema);
+ * a temperatura continua nas peças ajustáveis (Indicadores, Medidores,
+ * Alertas — ver FiestaTiles.kt e FiestaBiblioteca2Tiles.kt).
  *
- * Sem dado do OBD, a pastilha mostra "— °C" e nunca inventa valor. O OBD é
- * o do próprio LiteDash ([rememberObd]): mesma conexão ELM327.
+ * Sem dado do OBD, nenhum valor é inventado e nenhum alerta dispara. O OBD
+ * é o do próprio LiteDash ([rememberObd]): mesma conexão ELM327.
  */
 @Composable
 fun FiestaOverlay(
     d: Dependencies,
-    onOpenObd: () -> Unit,
+    // Mantido na assinatura porque o apply-fiesta.py chama com este
+    // parâmetro; era o toque da pastilha removida.
+    @Suppress("UNUSED_PARAMETER") onOpenObd: () -> Unit,
 ) {
     val context = LocalContext.current
     val prefs = remember { FiestaPrefs(context) }
@@ -91,37 +93,17 @@ fun FiestaOverlay(
 
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.align(Alignment.TopCenter)) { FiestaHeadlightAlert(d) }
-        val pillColor = when {
-            temp == null -> Color(0xE62A3442)
-            temp > FiestaConfig.COOLANT_ALERT_C -> Color(0xE6D32F2F)
-            temp >= FiestaConfig.COOLANT_WARN_C -> Color(0xE6B26A00)
-            else -> Color(0xE61E5E3A)
-        }
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                // Abaixo da barra superior (64 dp) e fora da barra lateral
-                // direita, em qualquer tema: nunca cortada nem escondida.
-                .padding(top = 72.dp, end = if (d.prefs.barPosition == BarPosition.RIGHT) 92.dp else 12.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(pillColor)
-                .clickable(onClick = onOpenObd)
-                .padding(horizontal = 14.dp, vertical = 7.dp),
-        ) {
-            FiestaText(
-                "Arrefecimento " + (temp?.toString() ?: "—") + " °C",
-                size = 16.sp,
-                color = Color.White,
-                bold = true,
-            )
-        }
 
+        // Sem chip fixo permanente: o banner só aparece com o alerta
+        // ativo (acima de 110 °C), junto do som/voz.
         if (alertActive) {
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = if (d.prefs.barPosition == BarPosition.RIGHT) 92.dp else 12.dp, top = 116.dp)
+                    // Abaixo da barra superior (64 dp); sem a pastilha,
+                    // não precisa mais desviar dela.
+                    .padding(start = 12.dp, end = if (d.prefs.barPosition == BarPosition.RIGHT) 92.dp else 12.dp, top = 72.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFFD32F2F))
                     .padding(12.dp),

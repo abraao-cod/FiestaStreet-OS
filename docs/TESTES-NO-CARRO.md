@@ -277,3 +277,14 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
    existia). Acender o farol limpa o alerta.
 5. Adicionar widget → Seu carro: **Farol** também aparece pra pôr em
    qualquer layout. Arrastar/redimensionar, fechar e reabrir: salvou.
+
+## Teste 16 — Chip fixo de arrefecimento removido (1.11.16)
+
+1. Rodar no emulador Essgoo 1024×600 (ou instalar por cima): a tela
+   inicial não tem mais o chip fixo "Arrefecimento — °C" no canto,
+   em nenhum tema e com a barra em qualquer posição.
+2. A temperatura continua nas peças: Indicadores, Medidores do motor
+   e Alertas mostram o valor (ou "—" sem OBD).
+3. Alerta acima de 110 °C continua: banner vermelho no topo + som/voz,
+   com "Entendido (silenciar voz)". Sem OBD, nenhum alerta dispara.
+4. Layout, Design Fiesta e demais peças iguais aos de antes.

@@ -470,3 +470,15 @@ ele entra na faixa de baixo do centro (4×1 na grade 10×5, sem buraco
 nem sobreposição; o brilho de movimento encolheu de 2 pra 1 linha).
 Prévia atualizada:
 docs/preview-popkamaps/previa-design-fiesta-1024x600.png.
+
+### Chip fixo de arrefecimento removido (1.11.16)
+
+Primeiro item da lista de ajustes da bancada no Android Studio: vendo a
+tela inicial no emulador Essgoo 1024×600, o Abraão pediu pra tirar o
+chip fixo "Arrefecimento — °C" que ficava sobreposto no canto (na foto
+dele aparecia cortado e fora do padrão do sistema). A pastilha saiu do
+`FiestaOverlay`; a temperatura continua nas peças ajustáveis
+(Indicadores, Medidores do motor, Alertas) e o alerta acima de 110 °C
+continua igual: banner vermelho no topo (agora logo abaixo da barra
+superior, sem desviar da pastilha) + som/voz, com botão de silenciar.
+Nada mais muda: layout, peças, Design Fiesta e temas intactos.
