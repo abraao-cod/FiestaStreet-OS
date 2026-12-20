@@ -210,3 +210,13 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 5. Brilho de movimento: parado sem brilho; acelerando borda verde;
    freando borda vermelha; constante azul discreto.
 6. Trocar temas claro/escuro: peças acompanham, sem bloco destoante.
+
+## Teste 11 — Pacote do Rocam refeito (1.11.11)
+
+1. Girar o carro em Ajustes → Seu carro pelos 8 ângulos: nenhuma peça
+   faltando (traseira do perfil inteira, lanternas, faróis, espelhos,
+   maçanetas, rodas com pneu).
+2. Sem barras cinzas nas laterais e sem roda solta sob o para-choque.
+3. Sombra e reflexo encostados nos pneus, carro sem flutuar, em tema
+   claro e escuro.
+4. Farol (ILL) e luz de freio acendem sobre as peças nos 8 ângulos.

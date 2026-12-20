@@ -385,3 +385,17 @@ AGAMA, FCC, Dudu) só referência visual, nada copiado.
   verde acelerando, vermelho freando, azul constante).
 - Sem HUD fixo, todos os temas, 1024×600 horizontal, dados reais do
   barramento do LiteDash, sem leitura = "—". Fila P1/P2/P3 no catálogo.
+
+### Pacote do Rocam refeito (1.11.11)
+
+Feedback do Abraão com fotos do giro: peças faltando. Os renders
+estavam bons; o defeito era do recorte antigo (flood-fill): comia a
+traseira do perfil, vazava barras cinzas do piso nos 3/4 e deixava o
+pneu oposto como meia-lua solta, com sombra/reflexo desalinhados.
+Recorte novo (GrabCut semeado pela prata, montar-pacote.py v2):
+carroceria inteira nos 8 quadros, pneus com aro, pneu oposto
+encostado no para-choque, todos alinhados pelo chão (base em y=472),
+sombra e reflexo encostados. Posições de farol/lanterna remedidas
+quadro a quadro (luzes.json + FiestaCarModel.kt). Provas:
+docs/preview-popkamaps/folha-contato-rocam-claro.png,
+folha-contato-rocam-escuro.png e folha-luzes-marcadores-8-quadros.png.

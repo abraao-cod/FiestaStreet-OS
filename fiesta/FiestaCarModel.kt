@@ -85,7 +85,7 @@ private fun rememberBrakeGlow(d: Dependencies): Float {
 }
 
 /** Lanternas no quadro traseiro giro/06.webp (normalizado 0..1). */
-private val REAR_TAILLIGHTS = listOf(0.365f to 0.469f, 0.630f to 0.469f)
+private val REAR_TAILLIGHTS = listOf(0.361f to 0.506f, 0.636f to 0.506f)
 
 
 /**
@@ -196,24 +196,24 @@ private fun rememberBraking(d: Dependencies): Boolean {
  * 02 (frente) não tem lanterna; 06 (trás) não tem farol.
  */
 private val FRAME_HEADLIGHTS: List<List<Pair<Float, Float>>> = listOf(
-    listOf(0.855f to 0.500f),
-    listOf(0.710f to 0.515f, 0.835f to 0.530f),
-    listOf(0.380f to 0.505f, 0.620f to 0.505f),
-    listOf(0.290f to 0.515f, 0.155f to 0.530f),
-    listOf(0.145f to 0.500f),
-    listOf(0.145f to 0.545f),
+    listOf(0.839f to 0.487f),
+    listOf(0.640f to 0.465f, 0.817f to 0.463f),
+    listOf(0.360f to 0.531f, 0.640f to 0.531f),
+    listOf(0.354f to 0.472f, 0.180f to 0.473f),
+    listOf(0.161f to 0.500f),
+    listOf(0.173f to 0.445f),
     emptyList(),
-    listOf(0.855f to 0.545f),
+    listOf(0.830f to 0.442f),
 )
 private val FRAME_TAILLIGHTS: List<List<Pair<Float, Float>>> = listOf(
-    listOf(0.140f to 0.465f),
-    listOf(0.150f to 0.470f),
+    listOf(0.145f to 0.437f),
+    listOf(0.168f to 0.410f),
     emptyList(),
-    listOf(0.850f to 0.470f),
-    listOf(0.860f to 0.465f),
-    listOf(0.605f to 0.475f, 0.835f to 0.490f),
-    listOf(0.365f to 0.469f, 0.630f to 0.469f),
-    listOf(0.340f to 0.475f, 0.170f to 0.490f),
+    listOf(0.829f to 0.413f),
+    listOf(0.847f to 0.440f),
+    listOf(0.595f to 0.388f, 0.821f to 0.362f),
+    listOf(0.361f to 0.506f, 0.636f to 0.506f),
+    listOf(0.340f to 0.405f, 0.168f to 0.398f),
 )
 
 /**
