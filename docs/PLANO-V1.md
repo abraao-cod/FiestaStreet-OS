@@ -441,3 +441,17 @@ e brilho lateral por curva na peça de movimento (Open Car Project
 Apache-2.0, taxa de giro do rumo). Gráfico e medidor configurável
 ficam na biblioteca (não couberam na tela pronta sem espremer);
 alertas entraram na tela. Dados reais; sem leitura, "—".
+
+### Velocímetro da biblioteca na tela pronta (1.11.14)
+
+O Abraão gostou da tela pronta, mas pediu pra tirar o velocímetro de
+animais e pôr um dos projetos da biblioteca. Nova peça nativa
+**Velocímetro** (`fiesta_speedometer`, Adicionar widget → Seu carro):
+arco de 270° estilo ArcGaugeView do RoadOS (MIT), escala 0–200 km/h
+com marcas a cada 20, agulha animada, zona de atenção âmbar a partir
+de 100 e vermelha a partir de 140, digital grande no centro; sem
+leitura, "—". No Design Fiesta ele ocupa a mesma célula do de
+animais (grade 10×5 sem buraco). A peça de animais continua existindo
+na biblioteca pra quem quiser adicionar, e layout já montado com ela
+não é apagado. Prévia atualizada:
+docs/preview-popkamaps/previa-design-fiesta-1024x600.png.

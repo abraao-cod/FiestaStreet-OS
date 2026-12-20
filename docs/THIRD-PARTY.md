@@ -15,7 +15,8 @@ AGAMA, FCC Launcher e Dudu Auto (fechados; só referência visual).
 - **RoadOS** — conceito do arco de medidor de 270° com zona de alerta e
   valor animado (`ArcGaugeView`) e da barra segmentada
   (`SegmentedBarView`), reescritos em Compose em
-  `fiesta/FiestaBibliotecaTiles.kt` (peça Cluster).
+  `fiesta/FiestaBibliotecaTiles.kt` (peças Cluster e Velocímetro
+  0–200 km/h com agulha e zona de atenção).
   MIT License, Copyright (c) 2026 RoadOS Contributors.
   https://github.com/Hxrshrathore/RoadOS
 - **Open Car Project** — conceito "motion glow" (borda que reage a

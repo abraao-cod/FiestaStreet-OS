@@ -15,7 +15,7 @@ Prioridade: **P1** próxima leva · **P2** depois · **P3** só se precisar.
 Esforço: portar para Compose/Android 9/1024×600 sobre o barramento de
 sinais do LiteDash (`Signal`/`VehicleBus`), sem segunda conexão OBD.
 
-## Já no código (1.11.10 + P1 na 1.11.13)
+## Já no código (1.11.10 + P1 na 1.11.13 + velocímetro na 1.11.14)
 
 | Peça | Origem | Licença | Componente original | O que faz |
 |---|---|---|---|---|
@@ -25,6 +25,7 @@ sinais do LiteDash (`Signal`/`VehicleBus`), sem segunda conexão OBD.
 | **Gráfico ao vivo** (`fiesta_chart`, 1.11.13) | RoadOS | MIT | `LiveTelemetryChartView.java` | Linhas de RPM/arrefecimento/velocidade, últimos 60 s |
 | **Medidor configurável** (`fiesta_gauge_config`, 1.11.13) | Redline | GPL-3.0 | `ui/components/Gauges.kt` | Arco de um sinal; toque troca, escolha salva |
 | **Alertas** (`fiesta_alerts`, 1.11.13) | Redline / OBD Dashboard | GPL-3.0 / Apache-2.0 | `ui/components/AlertBanner.kt` | Limiares: arrefecimento, voltagem, combustível, RPM |
+| **Velocímetro** (`fiesta_speedometer`, 1.11.14) | RoadOS | MIT | `ArcGaugeView.java` | Arco 0–200 km/h, agulha, marcas a cada 20, zona âmbar ≥100/vermelha ≥140, digital grande; substituiu o de animais na tela pronta (a peça de animais continua na biblioteca) |
 | Minimapa neon circular (1.11.9) | PopkaStudio (conceito) sobre mapa LiteDash | MIT / GPL-3.0 | PopkaMaps | Fundo escuro, ruas azuis, rota verde, seta branca heading-up |
 
 ## Minimapa / mapa

@@ -247,3 +247,16 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 5. Dirigindo: gráfico desenha RPM/arrefecimento/velocidade reais;
    brilho acende a borda lateral do lado da curva; alertas mostram
    "tudo normal" ou o limiar estourado. Sem OBD, "—"/sem leitura.
+
+## Teste 14 — Velocímetro da biblioteca (1.11.14)
+
+1. Instalar por cima: seu layout atual continua (nada é apagado,
+   nem se tiver o velocímetro de animais nele).
+2. Ajustes → Designs → aplicar **Fiesta**: à direita, cluster,
+   **Velocímetro** novo (arco 0–200) e medidores. Conferir com a
+   prévia docs/preview-popkamaps/previa-design-fiesta-1024x600.png.
+3. Adicionar widget → Seu carro: **Velocímetro** aparece; o de
+   animais continua lá pra adicionar se quiser.
+4. Dirigindo: agulha e digital acompanham a velocidade real; acima
+   de 100 âmbar, acima de 140 vermelho. Parado/sem OBD: "—".
+5. Arrastar/redimensionar, fechar e reabrir: salvou.

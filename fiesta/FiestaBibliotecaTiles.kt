@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +48,9 @@ import com.irvingguerra.litedash.core.vehicle.Signal
 import com.irvingguerra.litedash.core.vehicle.watch
 import com.irvingguerra.litedash.rememberObd
 import java.util.Locale
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 /**
@@ -59,10 +62,10 @@ import kotlinx.coroutines.delay
  * docs/THIRD-PARTY.md. Nada de HUD fixo; dados reais do barramento do
  * LiteDash; sem leitura, "—", nunca valor inventado.
  *
- * - Cluster: arco de 270 graus com zona de alerta e valor animado,
- *   adaptado do ArcGaugeView do RoadOS (MIT, Copyright (c) 2026 RoadOS
- *   Contributors) e barra segmentada do SegmentedBarView (idem),
- *   reescritos em Compose.
+ * - Cluster e Velocímetro: arco de 270 graus com zona de alerta e
+ *   valor animado, adaptado do ArcGaugeView do RoadOS (MIT, Copyright
+ *   (c) 2026 RoadOS Contributors) e barra segmentada do
+ *   SegmentedBarView (idem), reescritos em Compose.
  * - Medidores: tiles de cluster no espírito do OBD Dashboard (Apache-2.0)
  *   e do Redline (GPL-3.0); desenho nosso.
  * - Brilho de movimento: conceito "motion glow" do Open Car Project
@@ -300,6 +303,109 @@ fun FiestaGaugesTile(d: Dependencies) {
                     }
                     FiestaText(spec.label, size = 11.sp, color = colors.textMuted, bold = true)
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Velocímetro da biblioteca (pedido do Abraão em 20/12/2026, no lugar
+ * do de animais na tela pronta): arco de 270 graus estilo ArcGaugeView
+ * do RoadOS (MIT), escala 0–200 km/h com marcas a cada 20, agulha
+ * animada, zona de atenção âmbar a partir de 100 e vermelha a partir
+ * de 140, velocidade digital grande no centro. Sem leitura, agulha no
+ * zero e "—" no centro, nunca valor inventado.
+ */
+@Composable
+fun FiestaSpeedometerTile(d: Dependencies) {
+    val speed = d.bus.watch(Signal.SPEED)
+    val colors = LocalColors.current
+    val fraction = speed?.let { (it / 200f).coerceIn(0f, 1f) }
+    val animated by animateFloatAsState(fraction ?: 0f, tween(350), label = "speedometer")
+    val accent = when {
+        speed == null -> colors.textMuted
+        speed >= 140f -> LibRed
+        speed >= 100f -> LibAmber
+        else -> LibGreen
+    }
+    LibTileCard(260f, 190f) {
+        Box(Modifier.size(182.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = size.minDimension * 0.07f
+                val inset = stroke / 2f + 4f
+                val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+                val topLeft = Offset(inset, inset)
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = size.minDimension / 2f - inset
+                // Trilha.
+                drawArc(colors.line, 135f, 270f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                // Zonas de atenção: âmbar 100–140, vermelha 140–200.
+                drawArc(LibAmber.copy(alpha = 0.55f), 135f + 270f * 0.5f, 270f * 0.2f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(LibRed.copy(alpha = 0.55f), 135f + 270f * 0.7f, 270f * 0.3f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                // Valor.
+                if (fraction != null && animated > 0.001f) {
+                    drawArc(accent, 135f, 270f * animated, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                }
+                // Marcas a cada 20 km/h.
+                for (kmh in 0..200 step 20) {
+                    val ang = Math.toRadians((135f + 270f * kmh / 200f).toDouble())
+                    val inner = Offset(
+                        center.x + (radius * 0.84f * cos(ang)).toFloat(),
+                        center.y + (radius * 0.84f * sin(ang)).toFloat(),
+                    )
+                    val outer = Offset(
+                        center.x + (radius * 0.94f * cos(ang)).toFloat(),
+                        center.y + (radius * 0.94f * sin(ang)).toFloat(),
+                    )
+                    drawLine(colors.textMuted, inner, outer, 3f, cap = StrokeCap.Round)
+                }
+                // Agulha.
+                val ang = Math.toRadians((135f + 270f * animated).toDouble())
+                drawLine(
+                    accent,
+                    center,
+                    Offset(
+                        center.x + (radius * 0.68f * cos(ang)).toFloat(),
+                        center.y + (radius * 0.68f * sin(ang)).toFloat(),
+                    ),
+                    6f,
+                    cap = StrokeCap.Round,
+                )
+                drawCircle(accent, 8f, center)
+            }
+            // Números da escala a cada 40 (marcas a cada 20), dentro do arco.
+            for (kmh in 0..200 step 40) {
+                val ang = Math.toRadians((135f + 270f * kmh / 200f).toDouble())
+                val x = 91f + (62f * cos(ang)).toFloat()
+                val y = 91f + (62f * sin(ang)).toFloat()
+                FiestaText(
+                    kmh.toString(),
+                    size = 10.sp,
+                    color = when {
+                        kmh >= 140 -> LibRed
+                        kmh >= 100 -> LibAmber
+                        else -> colors.textMuted
+                    },
+                    bold = true,
+                    modifier = Modifier.offset(x = (x - 91f - 11f).dp, y = (y - 91f - 7f).dp),
+                )
+            }
+            Column(
+                Modifier.offset(y = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                FiestaText(
+                    speed?.roundToInt()?.toString() ?: "—",
+                    size = 40.sp,
+                    color = if (speed == null) colors.textMuted else accent,
+                    bold = true,
+                )
+                FiestaText(
+                    if (speed == null) "sem leitura" else "km/h",
+                    size = 12.sp,
+                    color = colors.textMuted,
+                    bold = true,
+                )
             }
         }
     }
