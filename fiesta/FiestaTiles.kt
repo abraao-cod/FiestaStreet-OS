@@ -144,15 +144,15 @@ fun FiestaHeadlightTile(d: Dependencies, onOpenAppearance: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            // Ícone do farol ampliado: é a peça inteira dele, tem que se
-            // ver de longe. O desenho é o mesmo dos Indicadores.
-            Box(
-                Modifier
-                    .padding(horizontal = 28.dp, vertical = 18.dp)
-                    .graphicsLayer { scaleX = 2.1f; scaleY = 2.1f },
-            ) {
-                FiestaHeadlightIcon(on = headlightsOn == true, alert = alert)
-            }
+            // Ícone do farol maior: é a peça inteira dele, tem que se
+            // ver de longe. Mesmo ícone nativo do banner e dos
+            // Indicadores, só em tamanho maior.
+            FiestaHeadlightIcon(
+                on = headlightsOn == true,
+                alert = alert,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                size = 46.dp,
+            )
             Column {
                 FiestaText(title, size = 24.sp, color = titleColor, bold = true)
                 FiestaText(subtitle, size = 13.sp, color = colors.textMuted, bold = true)

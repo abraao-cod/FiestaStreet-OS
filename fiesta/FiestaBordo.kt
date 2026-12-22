@@ -36,8 +36,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 import com.irvingguerra.litedash.Dependencies
 import com.irvingguerra.litedash.FiestaLiveMapCircle
+import com.irvingguerra.litedash.core.ui.Icon
+import com.irvingguerra.litedash.core.ui.Icons
 import com.irvingguerra.litedash.core.ui.LocalColors
 import java.util.Locale
 import kotlin.math.PI
@@ -136,29 +139,27 @@ fun FiestaFuelIcon(modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Ícone do farol no padrão nativo do LiteDash (correção 22/12/2026:
+ * o desenho à mão em Canvas, traço grosso, destoava do sistema).
+ * Usa [Icons.headlight], na mesma grade de 24 e traço de 2 com
+ * pontas redondas dos outros ícones — o mesmo do seletor de peças.
+ * Só a cor muda com o estado: âmbar no alerta, azul aceso, apagado
+ * discreto no tom muted do tema.
+ */
 @Composable
-fun FiestaHeadlightIcon(on: Boolean, alert: Boolean = false, modifier: Modifier = Modifier) {
+fun FiestaHeadlightIcon(
+    on: Boolean,
+    alert: Boolean = false,
+    modifier: Modifier = Modifier,
+    size: Dp = 26.dp,
+) {
     val color = when {
         alert -> BordoAmber
         on -> BordoBlue
-        else -> bordoMuted().copy(alpha = 0.45f)
+        else -> bordoMuted().copy(alpha = 0.55f)
     }
-    Canvas(modifier.size(width = 52.dp, height = 34.dp)) {
-        val w = size.width
-        val h = size.height
-        for (i in 0..3) {
-            val y = h * (0.14f + i * 0.24f)
-            drawLine(color, Offset(w * 0.02f, y), Offset(w * 0.34f, y), h * 0.11f)
-        }
-        val lamp = Path().apply {
-            moveTo(w * 0.48f, h * 0.04f)
-            quadraticTo(w * 0.98f, h * 0.18f, w * 0.98f, h * 0.50f)
-            quadraticTo(w * 0.98f, h * 0.82f, w * 0.48f, h * 0.96f)
-            quadraticTo(w * 0.38f, h * 0.50f, w * 0.48f, h * 0.04f)
-            close()
-        }
-        drawPath(lamp, color, style = Stroke(width = h * 0.11f))
-    }
+    Icon(Icons.headlight, color, size, modifier)
 }
 
 @Composable

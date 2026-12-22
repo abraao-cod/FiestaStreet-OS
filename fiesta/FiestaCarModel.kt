@@ -122,32 +122,63 @@ fun FiestaRoadLights(d: Dependencies, modifier: Modifier = Modifier) {
 
     Canvas(modifier.fillMaxSize()) {
         if (headlights) {
-            // Feixe clareando a via à frente: sai das laterais dianteiras
-            // do carro (atrás da traseira que vemos) e abre pro horizonte.
-            val beam = Path().apply {
-                moveTo(size.width * 0.30f, size.height * 0.52f)
-                lineTo(size.width * 0.70f, size.height * 0.52f)
-                lineTo(size.width * 0.92f, -size.height * 0.55f)
-                lineTo(size.width * 0.08f, -size.height * 0.55f)
-                close()
+            // Clarão do farol NO ASFALTO à frente (correção 22/12/2026,
+            // foto do Abraão na simulação: o trapézio antigo subia pro
+            // céu). A caixa desta camada é a do carro na vista da via
+            // (Road.kt: altura 0,55 da peça, encostada embaixo), então o
+            // horizonte da estrada (0,34 da peça) cai a cerca de -0,14
+            // desta altura, e o teto do Rocam no quadro traseiro fica a
+            // ~0,31. O clarão é a poça de luz projetada pra frente:
+            // larga junto ao carro, estreitando em perspectiva rumo ao
+            // horizonte e sumindo antes dele — nunca acima da estrada.
+            // Camadas concêntricas com alpha baixo dão a borda macia,
+            // sem virar bloco opaco sobre a pista nem sobre o carro.
+            val warm = Color(0xFFFFE9A8)
+            fun pool(halfNear: Float, halfFar: Float, alpha: Float) {
+                val nearY = size.height * 0.30f
+                val farY = -size.height * 0.06f
+                val path = Path().apply {
+                    moveTo(size.width * (0.5f - halfNear), nearY)
+                    quadraticTo(
+                        size.width * (0.5f - halfNear * 0.82f), size.height * 0.08f,
+                        size.width * (0.5f - halfFar), farY,
+                    )
+                    lineTo(size.width * (0.5f + halfFar), farY)
+                    quadraticTo(
+                        size.width * (0.5f + halfNear * 0.82f), size.height * 0.08f,
+                        size.width * (0.5f + halfNear), nearY,
+                    )
+                    quadraticTo(size.width * 0.5f, size.height * 0.34f, size.width * (0.5f - halfNear), nearY)
+                    close()
+                }
+                drawPath(
+                    path,
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.45f to warm.copy(alpha = alpha * 0.35f),
+                        1f to warm.copy(alpha = alpha),
+                        startY = farY,
+                        endY = nearY,
+                    ),
+                )
             }
-            drawPath(
-                beam,
-                Brush.verticalGradient(
-                    listOf(Color.Transparent, Color(0xFFFFE9A8).copy(alpha = 0.30f)),
-                    startY = -size.height * 0.55f,
-                    endY = size.height * 0.52f,
-                ),
-            )
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(Color(0xFFFFE9A8).copy(alpha = 0.35f), Color.Transparent),
-                    Offset(size.width * 0.5f, size.height * 0.30f),
-                    size.width * 0.42f,
-                ),
-                radius = size.width * 0.42f,
-                center = Offset(size.width * 0.5f, size.height * 0.30f),
-            )
+            pool(halfNear = 0.30f, halfFar = 0.085f, alpha = 0.10f)
+            pool(halfNear = 0.24f, halfFar = 0.065f, alpha = 0.12f)
+            pool(halfNear = 0.17f, halfFar = 0.045f, alpha = 0.12f)
+            // Respingo suave ao lado dos para-lamas dianteiros, onde a
+            // luz escapa da carroceria: elipses bem transparentes.
+            for (side in listOf(0.22f, 0.78f)) {
+                val center = Offset(size.width * side, size.height * 0.42f)
+                drawOval(
+                    Brush.radialGradient(
+                        listOf(warm.copy(alpha = 0.08f), Color.Transparent),
+                        center,
+                        size.width * 0.13f,
+                    ),
+                    topLeft = Offset(center.x - size.width * 0.13f, center.y - size.height * 0.15f),
+                    size = Size(size.width * 0.26f, size.height * 0.30f),
+                )
+            }
         }
         if (brakeGlow > 0.01f) {
             val frame = frameRect()

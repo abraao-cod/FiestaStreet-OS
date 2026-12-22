@@ -59,6 +59,7 @@ STRINGS_EN_REL = "app/src/main/res/values-en/strings.xml"
 STRINGS_HOME_REL = "app/src/main/res/values/strings_home.xml"
 STRINGS_HOME_EN_REL = "app/src/main/res/values-en/strings_home.xml"
 SYSTEM_SETTINGS_REL = "app/src/main/java/com/irvingguerra/litedash/SystemSettings.kt"
+ICONS_REL = "core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Icons.kt"
 DESIGNS_REL = "app/src/main/java/com/irvingguerra/litedash/Designs.kt"
 TEMPLATES_REL = "app/src/main/java/com/irvingguerra/litedash/Templates.kt"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
@@ -144,6 +145,17 @@ EXTRA_PATCHES = [
         "                CarStill(d.cars, pkg, d.prefs.carPaint, Modifier.fillMaxSize(), turn = REAR_TURN, onReady = onReady, reflection = false)\n"
         "                // FiestaStreet-OS: farol (ILL) e luz de freio sobre a traseira do Rocam.\n"
         "                if (pkg.id == FiestaCarPackage.CAR_ID) FiestaRoadLights(d)",
+    ),
+    # 3b. Icons.kt: ícone do farol baixo na mesma grade de 24 e traço
+    #     de 2 dos ícones nativos (correção 22/12/2026: o desenho à
+    #     mão em Canvas destoava do sistema). Usado no banner "Ligue
+    #     o farol", na peça Farol, nos Indicadores e no seletor.
+    (
+        ICONS_REL,
+        '    val sun = icon("M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0 -8 M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4 -1.4 M17.7 6.3l1.4 -1.4")',
+        '    val sun = icon("M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0 -8 M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4 -1.4 M17.7 6.3l1.4 -1.4")\n'
+        "    // FiestaStreet-OS: farol baixo, raios inclinados pra baixo.\n"
+        '    val headlight = icon("M11 4.5c4.5 .6 7.5 3.4 7.5 7.5s-3 6.9-7.5 7.5c-1-2.3-1.5-4.8-1.5-7.5s.5-5.2 1.5-7.5z M2 6.5l5 1.5 M1.8 11l5.2 1.5 M2 15.5l5 1.5")',
     ),
 
     # 4. MapTile.kt: expõe o mapa vivo real pra peça Minimapa circular
@@ -498,7 +510,7 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "    TileTypes.FIESTA_GAUGE_CONFIG -> Icons.tachometer\n"
         "    TileTypes.FIESTA_ALERTS -> Icons.engine\n"
         "    TileTypes.FIESTA_SPEEDOMETER -> Icons.speed\n"
-        "    TileTypes.FIESTA_HEADLIGHT -> Icons.sun",
+        "    TileTypes.FIESTA_HEADLIGHT -> Icons.headlight",
     ),
     (
         STRINGS_REL,
