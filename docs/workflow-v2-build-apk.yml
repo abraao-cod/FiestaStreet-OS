@@ -89,15 +89,28 @@ jobs:
       # cai na assinatura debug efêmera do runner e a atualização por
       # cima falha por assinatura diferente. Ver docs/ATUALIZACAO.md.
       - name: Preparar assinatura fixa (secrets)
+        id: signing
         env:
           FIESTA_KEYSTORE_B64: ${{ secrets.FIESTA_KEYSTORE_B64 }}
+          FIESTA_STORE_PASSWORD: ${{ secrets.FIESTA_STORE_PASSWORD }}
+          FIESTA_KEY_ALIAS: ${{ secrets.FIESTA_KEY_ALIAS }}
+          FIESTA_KEY_PASSWORD: ${{ secrets.FIESTA_KEY_PASSWORD }}
         run: |
-          if [ -n "$FIESTA_KEYSTORE_B64" ]; then
+          PRESENT=0
+          for v in "$FIESTA_KEYSTORE_B64" "$FIESTA_STORE_PASSWORD" "$FIESTA_KEY_ALIAS" "$FIESTA_KEY_PASSWORD"; do
+            [ -n "$v" ] && PRESENT=$((PRESENT+1))
+          done
+          if [ "$PRESENT" -eq 4 ]; then
             echo "$FIESTA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fiesta.keystore"
             echo "LITEDASH_STORE_FILE=$RUNNER_TEMP/fiesta.keystore" >> "$GITHUB_ENV"
-            echo "Assinatura fixa ativa."
+            echo "mode=fixed" >> "$GITHUB_OUTPUT"
+            echo "Assinatura fixa ativa." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$PRESENT" -eq 0 ]; then
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+            echo "AVISO: nenhum secret de assinatura; assinatura debug efêmera (só artefato, sem release)." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "AVISO: secret FIESTA_KEYSTORE_B64 ausente; assinatura debug efêmera."
+            echo "ERRO: secrets de assinatura incompletos ($PRESENT de 4). Cadastre os 4: FIESTA_KEYSTORE_B64, FIESTA_STORE_PASSWORD, FIESTA_KEY_ALIAS, FIESTA_KEY_PASSWORD."
+            exit 1
           fi
 
       - name: Compilar APK (release)
@@ -112,8 +125,11 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleGithubRelease --stacktrace --no-daemon
 
+      # Fallback debug só sem assinatura fixa: com secrets cadastrados, se o
+      # release falhar (ex.: senha errada) o job tem que ficar vermelho, não
+      # entregar um APK debug disfarçado de pronto.
       - name: Compilar APK (debug, só se o release falhar)
-        if: steps.build-release.outcome == 'failure'
+        if: steps.build-release.outcome == 'failure' && steps.signing.outputs.mode != 'fixed'
         working-directory: litedash
         run: |
           chmod +x gradlew
@@ -135,6 +151,15 @@ jobs:
 
       # Release pro atualizador do app encontrar (tag vX.Y.Z = fiesta-version.txt).
       # O atualizador procura litedash-X.Y.Z.apk (ou qualquer .apk) + SHA256SUMS.txt.
+      # Nunca publicar release com assinatura efêmera: ela quebraria a
+      # cadeia de atualização por cima na multimídia. Tag sem os secrets
+      # falha aqui de propósito, em vez de publicar um APK inútil pro OTA.
+      - name: Exigir assinatura fixa pra release
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.mode != 'fixed'
+        run: |
+          echo "ERRO: tag de release sem assinatura fixa. Cadastre os 4 secrets FIESTA_* (docs/ATUALIZACAO.md) e rode de novo."
+          exit 1
+
       - name: Publicar Release (só em tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -142,6 +167,7 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           APK=$(find litedash/app/build/outputs/apk/github/release -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then echo "ERRO: nenhum APK release gerado; release não publicada."; exit 1; fi
           cp "$APK" "litedash-$VERSION.apk"
           sha256sum "litedash-$VERSION.apk" > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" "litedash-$VERSION.apk" SHA256SUMS.txt \
