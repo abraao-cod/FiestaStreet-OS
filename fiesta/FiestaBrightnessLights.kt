@@ -109,5 +109,6 @@ fun rememberFiestaBrightnessLights(prefs: Preferences): Boolean? {
     LaunchedEffect(brightness, ownBrightness) {
         lights = if (ownBrightness) null else fiestaBrightnessLights(brightness, lights)
     }
-    return lights
+    // Modo simulação manda no farol enquanto ativo (22/12/2026).
+    return if (FiestaSimulation.enabled) FiestaSimulation.headlights else lights
 }

@@ -46,6 +46,7 @@ MAP_CANVAS_REL = "feature/map/src/main/java/com/irvingguerra/litedash/feature/ma
 MAP_FRAME_REL = "feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt"
 GAUGE_STYLES_REL = "app/src/main/java/com/irvingguerra/litedash/GaugeStyles.kt"
 CAR_LIGHTS_REL = "app/src/main/java/com/irvingguerra/litedash/CarLights.kt"
+VEHICLE_BUS_REL = "core/vehicle/src/main/java/com/irvingguerra/litedash/core/vehicle/VehicleBus.kt"
 GAUGE_PANEL_REL = "app/src/main/java/com/irvingguerra/litedash/GaugePanel.kt"
 CAR_IMAGE_REL = "feature/car/src/main/java/com/irvingguerra/litedash/feature/car/CarImage.kt"
 HOME_CAR_REL = "app/src/main/java/com/irvingguerra/litedash/HomeCar.kt"
@@ -755,6 +756,43 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
     // FiestaStreet-OS: sem sinal aprendido nem de fabrica, o farol
     // pelo brilho da tela (177 -> 20 na Essgoo do Abraao, 22/12/2026).
     if (key == null || on == null) return rememberFiestaBrightnessLights(prefs)""",
+    ),
+
+    # 16. Modo de simulacao (pedido do Abraao em 22/12/2026): ver
+    #     tudo funcionando parado. Fonte SIM no barramento com
+    #     prioridade maxima (injeta na fonte, todas as pecas leem
+    #     igual ao dado real; desligar limpa e volta OBD/GPS) e
+    #     farol simulado mandando em rememberLightsNight enquanto
+    #     ativo. O motor e o botao/faixa vivem em
+    #     fiesta/FiestaSimulation.kt + FiestaOverlay.
+    (
+        VEHICLE_BUS_REL,
+        "enum class Source(val priority: Int) { GPS(1), OBD(2), CAN(3), TPMS(4) }",
+        "// FiestaStreet-OS: SIM = modo de simulacao (22/12/2026), prioridade\n"
+        "// maxima pra sobrepor o dado real enquanto ativo.\n"
+        "enum class Source(val priority: Int) { GPS(1), OBD(2), CAN(3), TPMS(4), SIM(5) }",
+    ),
+    (
+        CAR_LIGHTS_REL,
+        "import com.irvingguerra.litedash.core.ui.Label",
+        "import com.fiestastreetos.fiesta.FiestaSimulation\n"
+        "import com.irvingguerra.litedash.core.ui.Label",
+    ),
+    (
+        CAR_LIGHTS_REL,
+        """    LifecycleStartEffect(key, on) {
+        night = lightsAreOn(on, key.read(context))
+        onStopOrDispose { }
+    }
+    return night
+}""",
+        """    LifecycleStartEffect(key, on) {
+        night = lightsAreOn(on, key.read(context))
+        onStopOrDispose { }
+    }
+    // FiestaStreet-OS: modo de simulacao manda no farol (22/12/2026).
+    return if (FiestaSimulation.enabled) FiestaSimulation.headlights else night
+}""",
     ),
 
 ]

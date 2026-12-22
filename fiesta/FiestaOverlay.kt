@@ -61,6 +61,7 @@ fun FiestaOverlay(
     }
 
     rememberObd(d)
+    rememberFiestaSimulation(d)
     val coolant = d.bus.watch(Signal.COOLANT)
     val temp = coolant?.toInt()
 
@@ -93,6 +94,16 @@ fun FiestaOverlay(
 
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.align(Alignment.TopCenter)) { FiestaHeadlightAlert(d) }
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 40.dp),
+        ) { FiestaSimulationBanner() }
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = if (d.prefs.barPosition == BarPosition.RIGHT) 92.dp else 12.dp, bottom = 12.dp),
+        ) { FiestaSimulationButton() }
 
         // Sem chip fixo permanente: o banner só aparece com o alerta
         // ativo (acima de 110 °C), junto do som/voz.
