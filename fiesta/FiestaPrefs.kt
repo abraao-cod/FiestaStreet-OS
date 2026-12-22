@@ -55,7 +55,27 @@ class FiestaPrefs(context: Context) {
         get() = runCatching {
             FuelMath.ManualFuelLevel.valueOf(prefs.getString("fuel_manual", null) ?: "")
         }.getOrDefault(FuelMath.ManualFuelLevel.HALF)
-        set(value) = prefs.edit().putString("fuel_manual", value.name).apply()
+        set(value) = prefs.edit().putString("fuel_manual", value.name).putFloat("fuel_manual_used", 0f).apply()
+
+    /** O nível manual só se a pessoa marcou um: sem isso não se inventa meio tanque. */
+    val manualFuelLevelOrNull: FuelMath.ManualFuelLevel?
+        get() = if (prefs.contains("fuel_manual")) manualFuelLevel else null
+
+    /** Litros gastos desde que o nível manual foi marcado. */
+    var manualFuelUsedLiters: Float
+        get() = prefs.getFloat("fuel_manual_used", 0f)
+        set(value) = prefs.edit().putFloat("fuel_manual_used", value).apply()
+
+    val manualFuelLitersLeft: Float?
+        get() = manualFuelLevelOrNull?.let { (FuelMath.litersFromManual(it) - manualFuelUsedLiters).coerceAtLeast(0f) }
+
+    fun clearManualFuel() = prefs.edit().remove("fuel_manual").remove("fuel_manual_used").apply()
+
+    /** Quando avisar do farol apagado (padrão: só à noite). */
+    var headlightWarning: HeadlightWarning
+        get() = HeadlightWarning.entries.firstOrNull { it.name == prefs.getString("headlight_warning", null) }
+            ?: HeadlightWarning.NIGHT
+        set(value) = prefs.edit().putString("headlight_warning", value.name).apply()
 
     /** Posição da Casa para o minimapa (latitude, longitude). Null = não definida. */
     var homeLatLng: Pair<Double, Double>?

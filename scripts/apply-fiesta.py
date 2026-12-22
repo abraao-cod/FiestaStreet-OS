@@ -29,6 +29,7 @@ for encontrada (LiteDash mudou), falha com mensagem clara e não altera
 nada — o build não deve seguir com a integração pela metade.
 """
 import base64
+import hashlib
 import io
 import pathlib
 import shutil
@@ -63,6 +64,8 @@ ICONS_REL = "core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Icons.kt"
 DESIGNS_REL = "app/src/main/java/com/irvingguerra/litedash/Designs.kt"
 TEMPLATES_REL = "app/src/main/java/com/irvingguerra/litedash/Templates.kt"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
+WORKSHOP_ADVANCED_REL = "app/src/main/java/com/irvingguerra/litedash/WorkshopAdvanced.kt"
+SETTINGS_PANEL_REL = "app/src/main/java/com/irvingguerra/litedash/SettingsPanel.kt"
 MARKER = "FiestaStreet-OS: ajuste pequeno sobre a home original"
 
 # (âncora exata no Home.kt, substituição) — cada âncora deve ocorrer 1 vez.
@@ -79,11 +82,9 @@ PATCHES = [
     (
         "        panel?.let { p ->",
         "        // FiestaStreet-OS: ajuste pequeno sobre a home original do LiteDash.\n"
-        "        // Pastilha de temperatura do arrefecimento + alerta acima de 110 °C,\n"
+        "        // Alerta acima de 110 °C (também com painel aberto), farol e simulação,\n"
         "        // por cima da home, sem esconder nem substituir nada do LiteDash.\n"
-        "        if (panel == null) {\n"
-        "            FiestaOverlay(d = d, onOpenObd = { panel = Panel.Workshop })\n"
-        "        }\n"
+        "        FiestaOverlay(d = d, panelOpen = panel != null)\n"
         "\n"
         "        panel?.let { p ->",
     ),
@@ -137,13 +138,16 @@ EXTRA_PATCHES = [
         "import com.irvingguerra.litedash.feature.obd.ObdState",
         "import com.irvingguerra.litedash.feature.obd.ObdState\n"
         "import com.fiestastreetos.fiesta.FiestaCarPackage\n"
+        "import com.fiestastreetos.fiesta.FiestaRoadGroundLights\n"
         "import com.fiestastreetos.fiesta.FiestaRoadLights",
     ),
     (
         ROAD_REL,
         "                CarStill(d.cars, pkg, d.prefs.carPaint, Modifier.fillMaxSize(), turn = REAR_TURN, onReady = onReady, reflection = false)",
+        "                // FiestaStreet-OS: luz no asfalto, por baixo do carro.\n"
+        "                if (pkg.id == FiestaCarPackage.CAR_ID) FiestaRoadGroundLights(d)\n"
         "                CarStill(d.cars, pkg, d.prefs.carPaint, Modifier.fillMaxSize(), turn = REAR_TURN, onReady = onReady, reflection = false)\n"
-        "                // FiestaStreet-OS: farol (ILL) e luz de freio sobre a traseira do Rocam.\n"
+        "                // FiestaStreet-OS: lanternas e luz de freio sobre a traseira do Rocam.\n"
         "                if (pkg.id == FiestaCarPackage.CAR_ID) FiestaRoadLights(d)",
     ),
     # 2b. Road.kt: Rocam um pouco menor na vista da via (0,50 da
@@ -816,6 +820,57 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
     return if (FiestaSimulation.enabled) FiestaSimulation.headlights else night
 }""",
     ),
+    # 17. Leitura real do barramento, sem a simulacao: o alerta de
+    #     temperatura e o registro de viagens nunca usam dado ficticio.
+    (
+        VEHICLE_BUS_REL,
+        "    fun source(signal: String): Source? = values[signal]?.source",
+        "    fun source(signal: String): Source? = values[signal]?.source\n\n"
+        "    /** FiestaStreet-OS: o melhor dado REAL, ignorando a simulacao (thread principal). */\n"
+        "    fun real(signal: String): Float? =\n"
+        "        sources[signal]?.filterKeys { it != Source.SIM }?.maxByOrNull { it.key.priority }?.value",
+    ),
+    (
+        WORKSHOP_ADVANCED_REL,
+        """                d.bus.value(Signal.SPEED), d.bus.value(Signal.RPM), d.bus.value(Signal.COOLANT),
+                d.bus.value(Signal.MAF), d.bus.value(Signal.FUEL_RATE),""",
+        """                // FiestaStreet-OS: so dado real; a simulacao nao vira viagem.
+                d.bus.real(Signal.SPEED), d.bus.real(Signal.RPM), d.bus.real(Signal.COOLANT),
+                d.bus.real(Signal.MAF), d.bus.real(Signal.FUEL_RATE),""",
+    ),
+    # 18. Ajustes -> Fiesta: voz, aviso do farol, nivel manual e oleo.
+    (
+        SETTINGS_PANEL_REL,
+        "import com.irvingguerra.litedash.core.ui.blockTouches",
+        "import com.irvingguerra.litedash.core.ui.blockTouches\n"
+        "import com.fiestastreetos.fiesta.FiestaSettingsSection",
+    ),
+    (
+        SETTINGS_PANEL_REL,
+        "    CAR(R.string.your_car), APPEARANCE(R.string.appearance),",
+        "    CAR(R.string.your_car), FIESTA(R.string.fiesta_settings), APPEARANCE(R.string.appearance),",
+    ),
+    (
+        SETTINGS_PANEL_REL,
+        "    SettingsSection.CAR -> Icons.car\n",
+        "    SettingsSection.CAR -> Icons.car\n    SettingsSection.FIESTA -> Icons.headlight\n",
+    ),
+    (
+        SETTINGS_PANEL_REL,
+        "                        SettingsSection.CAR -> CarSettings(d)\n",
+        "                        SettingsSection.CAR -> CarSettings(d)\n"
+        "                        SettingsSection.FIESTA -> FiestaSettingsSection()\n",
+    ),
+    (
+        STRINGS_HOME_REL,
+        "</resources>",
+        '    <string name="fiesta_settings">Fiesta</string>\n</resources>',
+    ),
+    (
+        STRINGS_HOME_EN_REL,
+        "</resources>",
+        '    <string name="fiesta_settings">Fiesta</string>\n</resources>',
+    ),
 
 ]
 
@@ -839,11 +894,11 @@ def main() -> int:
     # para conferir, mas registra no log).
     try:
         head = subprocess.run(
-            ["git", "-C", str(litedash), "rev-parse", "--short", "HEAD"],
+            ["git", "-C", str(litedash), "rev-parse", "HEAD"],
             capture_output=True, text=True, check=True,
         ).stdout.strip()
         print(f"apply-fiesta: LiteDash em {head} (esperado {EXPECTED_COMMIT})")
-        if head != EXPECTED_COMMIT:
+        if not head.startswith(EXPECTED_COMMIT):
             print(
                 "apply-fiesta: AVISO: commit diferente do esperado; "
                 "as âncoras podem não bater.",
@@ -883,6 +938,8 @@ def main() -> int:
                     return fail(f"caminho inseguro no pacote.b64: {name}")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(zf.read(name))
+        # O app compara com o instalado e troca o pacote quando muda.
+        (assets_dst / "versao.txt").write_text(hashlib.sha256(raw).hexdigest() + "\n", encoding="utf-8")
         print(f"apply-fiesta: pacote do Rocam decodificado para {assets_dst}")
     else:
         print("apply-fiesta: AVISO: carro-rocam/pacote.b64 não encontrado; "

@@ -11,19 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingguerra.litedash.Dependencies
@@ -34,7 +27,6 @@ import com.irvingguerra.litedash.core.vehicle.watch
 import com.irvingguerra.litedash.feature.obd.ObdState
 import com.irvingguerra.litedash.rememberLightsNight
 import com.irvingguerra.litedash.rememberObd
-import kotlinx.coroutines.delay
 
 /**
  * Peças nativas do FiestaStreet-OS (correção de rumo do Abraão,
@@ -87,7 +79,6 @@ fun FiestaMinimapTile(d: Dependencies, tileId: String) {
 fun FiestaIndicatorsTile(d: Dependencies, onOpenObd: () -> Unit) {
     val obd = rememberObd(d)
     val temp = d.bus.watch(Signal.COOLANT)?.toInt()
-    val speed = d.bus.watch(Signal.SPEED)
     val obdConnected = obd?.state == ObdState.ON
     LaunchedEffect(obd, obdConnected) {
         if (obdConnected && obd?.lastReport == null) obd?.report()
@@ -101,7 +92,7 @@ fun FiestaIndicatorsTile(d: Dependencies, onOpenObd: () -> Unit) {
             tempC = temp,
             checkCount = checkCount,
             headlightsOn = headlightsOn,
-            headlightAlert = headlightsOn == false && (speed ?: 0f) > 5f,
+            headlightAlert = FiestaAlertMonitor.headlightActive,
             onOpenObd = onOpenObd,
         )
     }
@@ -119,8 +110,8 @@ fun FiestaIndicatorsTile(d: Dependencies, onOpenObd: () -> Unit) {
 @Composable
 fun FiestaHeadlightTile(d: Dependencies, onOpenAppearance: () -> Unit) {
     val headlightsOn = rememberLightsNight(d.prefs)
-    val speed = d.bus.watch(Signal.SPEED)
-    val alert = headlightsOn == false && (speed ?: 0f) > 5f
+    // Mesma regra da faixa: respeita Ajustes → Fiesta e o "Entendido".
+    val alert = FiestaAlertMonitor.headlightActive
     val colors = LocalColors.current
     val (title, subtitle, titleColor) = when {
         alert -> Triple("Ligue o farol", "andando com o farol apagado", Color(0xFFFFB020))
@@ -167,28 +158,8 @@ fun FiestaFuelTile(d: Dependencies) {
     rememberObd(d)
     val fuelPercent = d.bus.watch(Signal.FUEL)
     val instant = d.bus.watch(Signal.CONSUMPTION)
-    d.bus.watch(Signal.FUEL_RATE)
-    d.bus.watch(Signal.SPEED)
-    var sessionKm by remember { mutableFloatStateOf(0f) }
-    var sessionLiters by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        var lastAt = System.currentTimeMillis()
-        while (true) {
-            delay(1_000L)
-            val now = System.currentTimeMillis()
-            val dtHours = (now - lastAt) / 3_600_000f
-            lastAt = now
-            if (dtHours in 0f..0.01f) {
-                sessionKm += (d.bus.value(Signal.SPEED) ?: 0f) * dtHours
-                d.bus.value(Signal.FUEL_RATE)?.let { sessionLiters += it * dtHours }
-            }
-        }
-    }
-    val avg = FuelMath.averageConsumptionKmPerLiter(
-        sessionKm.takeIf { it > 0.2f },
-        sessionLiters.takeIf { it > 0f },
-    )
-    val range = FuelMath.estimatedRangeKm(FuelMath.litersFromPercent(fuelPercent?.toInt()), avg)
+    val avg = FiestaAlertMonitor.averageKmPerLiter
+    val range = FuelMath.estimatedRangeKm(rememberTankLiters(fuelPercent), avg)
     FiestaTileCard(210f, 72f) {
         FiestaFuelRotator(rangeKm = range, avgKmPerLiter = avg, instantKmPerLiter = instant)
     }
@@ -200,54 +171,5 @@ fun FiestaAnimalsTile(d: Dependencies) {
     val speed = d.bus.watch(Signal.SPEED)
     FiestaTileCard(260f, 158f) {
         AnimalSpeedometer(speedKmh = speed)
-    }
-}
-
-/**
- * Alerta "Ligue o farol" (acima de 5 km/h com farol desligado, ILL
- * aprendido): som/voz a cada 30 s. Vive no FiestaOverlay, sempre
- * visível na home em qualquer tema — não é bloco do HUD removido.
- */
-@Composable
-fun FiestaHeadlightAlert(d: Dependencies) {
-    val context = LocalContext.current
-    val prefs = remember { FiestaPrefs(context) }
-    val headlightsOn = rememberLightsNight(d.prefs)
-    val speed = d.bus.watch(Signal.SPEED)
-    val alert = headlightsOn == false && (speed ?: 0f) > 5f
-    val voiceEngine = remember { JarvisVoiceEngine(context) }
-    DisposableEffect(voiceEngine) { onDispose { voiceEngine.shutdown() } }
-    var lastWarnAt by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(alert) {
-        if (!alert) {
-            lastWarnAt = 0L
-            return@LaunchedEffect
-        }
-        while (true) {
-            val now = System.currentTimeMillis()
-            if (now - lastWarnAt >= 30_000L) {
-                lastWarnAt = now
-                voiceEngine.beep()
-                if (prefs.voiceAlerts) voiceEngine.speak("Ligue o farol!")
-            }
-            delay(5_000L)
-        }
-    }
-    if (alert) {
-        Row(
-            Modifier
-                .padding(top = 72.dp)
-                .background(Color(0xE65A3700), RoundedCornerShape(14.dp))
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FiestaHeadlightIcon(on = false, alert = true)
-            FiestaText(
-                "  Ligue o farol",
-                size = 22.sp,
-                color = Color(0xFFFFD978),
-                bold = true,
-            )
-        }
     }
 }

@@ -275,33 +275,33 @@ fun FiestaGaugesTile(d: Dependencies) {
                     }
                 }
             }
-            return@BoxWithConstraints
-        }
-    }
-    LibTileCard(300f, 150f) {
-        Row(
-            Modifier.size(width = 292.dp, height = 142.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            specs.forEachIndexed { i, spec ->
-                val value = values[i]
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) {
-                        LibArcGauge(
-                            fraction = value?.let { (it - spec.min) / (spec.max - spec.min) },
-                            warnFrom = spec.warnFrom,
-                            accent = spec.accent,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        FiestaText(
-                            value?.let(spec.format) ?: "—",
-                            size = 13.sp,
-                            color = colors.text,
-                            bold = true,
-                        )
+        } else {
+            LibTileCard(300f, 150f) {
+                Row(
+                    Modifier.size(width = 292.dp, height = 142.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    specs.forEachIndexed { i, spec ->
+                        val value = values[i]
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) {
+                                LibArcGauge(
+                                    fraction = value?.let { (it - spec.min) / (spec.max - spec.min) },
+                                    warnFrom = spec.warnFrom,
+                                    accent = spec.accent,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                FiestaText(
+                                    value?.let(spec.format) ?: "—",
+                                    size = 13.sp,
+                                    color = colors.text,
+                                    bold = true,
+                                )
+                            }
+                            FiestaText(spec.label, size = 11.sp, color = colors.textMuted, bold = true)
+                        }
                     }
-                    FiestaText(spec.label, size = 11.sp, color = colors.textMuted, bold = true)
                 }
             }
         }

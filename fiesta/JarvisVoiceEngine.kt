@@ -21,6 +21,8 @@ class JarvisVoiceEngine(context: Context) {
     private var ready = false
     private var onSpeakingChanged: ((Boolean) -> Unit)? = null
     private var tone: ToneGenerator? = null
+    private val audio = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    private val focus = AudioManager.OnAudioFocusChangeListener { }
 
     init {
         runCatching {
@@ -45,11 +47,13 @@ class JarvisVoiceEngine(context: Context) {
                 }
 
                 override fun onDone(utteranceId: String?) {
+                    unduck()
                     onSpeakingChanged?.invoke(false)
                 }
 
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
+                    unduck()
                     onSpeakingChanged?.invoke(false)
                 }
             })
@@ -61,17 +65,31 @@ class JarvisVoiceEngine(context: Context) {
         onSpeakingChanged = listener
     }
 
-    /** Fala um texto em pt-BR. Sem efeito se o TTS não estiver pronto. */
-    fun speak(text: String) {
-        runCatching {
-            if (!ready) return
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "fiesta-${System.currentTimeMillis()}")
-        }
+    /** Fala um texto em pt-BR, baixando a música. False se a voz não estava pronta. */
+    fun speak(text: String): Boolean = runCatching {
+        val engine = tts
+        if (!ready || engine == null) return@runCatching false
+        duck()
+        val ok = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "fiesta-${System.currentTimeMillis()}") ==
+            TextToSpeech.SUCCESS
+        if (!ok) unduck()
+        ok
+    }.getOrDefault(false)
+
+    @Suppress("DEPRECATION")
+    private fun duck() {
+        audio?.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun unduck() {
+        audio?.abandonAudioFocus(focus)
     }
 
     /** Para a fala imediatamente. */
     fun stop() {
         runCatching { tts?.stop() }
+        unduck()
         onSpeakingChanged?.invoke(false)
     }
 

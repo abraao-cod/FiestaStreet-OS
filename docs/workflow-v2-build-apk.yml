@@ -60,9 +60,9 @@ jobs:
         run: |
           git clone https://github.com/IrvingGuerra/litedash.git litedash
           cd litedash
-          # Tenta fixar o commit conhecido da v1; se não existir no clone,
-          # segue com a main e registra qual commit foi usado no log.
-          git checkout a03f3d7 || echo "Commit a03f3d7 não encontrado; usando a main."
+          # Commit fixo: se sumir, o build para aqui. Seguir com a main
+          # geraria um APK sobre uma base não testada.
+          git checkout a03f3d75fda96113563d39f81c68729b910b45d6
           git rev-parse HEAD
           git log --oneline -1
 

@@ -24,10 +24,11 @@ O que o FiestaStreet-OS acrescenta por cima é **só ajuste pequeno**
 (decisão do Abraão em 19/12/2026: retomar em cima do código original,
 "ajustes pequenos na interface", trazendo todas as funções do LiteDash):
 
-1. **Pastilha de temperatura do arrefecimento** (PID OBD `0x05`) no canto
-   da tela inicial original, legível em 1024×600; toque abre a
-   Oficina/OBD original. Acima de **110 °C**: faixa vermelha + som + voz
-   do Jarvis em pt-BR, tudo junto (`fiesta/FiestaOverlay.kt`).
+1. **Alerta de arrefecimento acima de 110 °C** (PID OBD `0x05`): faixa
+   vermelha, bipe e voz em pt-BR, repetindo até esfriar ou até tocar em
+   "Entendido". Funciona com Ajustes aberto e, só com som e voz, com outro
+   app na frente (`fiesta/FiestaAlertMonitor.kt`). A temperatura em si
+   aparece nas peças Indicadores, Medidores e Alertas.
 2. **Favoritos padrão da barra** (só enquanto o usuário não personalizar
    a barra): Android Auto/Zlink, Google Maps, Waze e Spotify. Rádio FM
    continua no painel de mídia original.
@@ -92,7 +93,7 @@ ver `docs/BUILD-APK-GITHUB-ACTIONS.md`.
 
 O workflow (`.github/workflows/build-apk.yml`) baixa o LiteDash 1.11.3
 na hora do build, roda `scripts/apply-fiesta.py` (copia o módulo `fiesta/`
-para dentro dele e aplica os 3 ajustes pequenos no `Home.kt`), compila com JDK 17 +
+para dentro dele e aplica os ajustes de integração), compila com JDK 17 +
 Android SDK plataforma 37 (`./gradlew :app:assembleGithubRelease`, com
 fallback para debug) e publica o APK como artefato. O código-fonte do
 LiteDash **não** vive neste repositório: ele é grande demais para o push
@@ -100,30 +101,18 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (19/12/2026 — retomada sobre o código original)
+## Status (22/12/2026 — 1.11.22)
 
-- **Auditoria:** no upstream local (`litedash-upstream/`, LiteDash 1.11.3,
-  commit `a03f3d7`), a v2 tinha alterado só o `Home.kt` (24 inserções) e
-  copiado o módulo `fiesta/`; o resto do LiteDash estava intacto. O
-  problema da v2 era de comportamento: ela escondia a home original e
-  mostrava a tela Fiesta em tela cheia, no tema NFS pesado rejeitado.
-- **Ajustes pequenos aplicados** (ver lista acima): pastilha de
-  temperatura + alerta 110 °C sobre a home original
-  (`fiesta/FiestaOverlay.kt`), favoritos padrão da barra e tema limpo
-  como padrão. O `scripts/apply-fiesta.py` foi reduzido a 3 pontos no
-  `Home.kt` (import, camada sobre a home, favoritos padrão); rodando
-  sobre o upstream restaurado, o diff é 1 arquivo, 15 inserções e
-  6 remoções, e o script continua idempotente.
-- **Todas as funções originais do LiteDash continuam presentes** (ver
-  inventário em `docs/PLANO-V1.md`): nada foi removido do upstream.
-- **Compilação:** não compilou localmente porque esta máquina não tem
-  JDK nem Android SDK (sem `java`); o caminho é o GitHub Actions já
-  documentado. Falta a aprovação do Abraão para subir as mudanças e
-  atualizar o workflow no GitHub — sem isso, o build remoto continua
-  gerando a versão antiga.
-- **Não validado no carro:** ELM327, PIDs 0x05 e 0x2F, Zlink, câmera de
-  ré e os limiares 105/110/112 °C precisam do teste com o Fiesta — ver
-  `docs/TESTES-NO-CARRO.md`.
+- Os alertas vivem com o processo do app, não com a tela inicial.
+- **Ajustes → Fiesta** reúne voz, aviso do farol (desligado, só à noite
+  ou sempre), nível manual de combustível e troca de óleo.
+- A simulação só liga com o carro parado, desliga sozinha se ele andar ou
+  esquentar, e não entra no registro de viagens.
+- Consumo médio e autonomia usam o PID 5E ou, sem ele, o MAF. Se o carro
+  não der nenhum dos dois, continuam em "—".
+- O build usa um commit fixo do LiteDash e para se ele não existir.
+- Regras dos alertas testadas em `tests/AlertLogicTest.kt`.
+- **Falta validar no carro:** ver Teste 17 em `docs/TESTES-NO-CARRO.md`.
 
 ## Instalar na multimídia (quando o APK existir)
 
@@ -134,7 +123,7 @@ GitHub a cada build.
 4. No app, ligar o OBD2 e escolher o adaptador pareado.
 5. Baixar o mapa offline de Goiás (ou da região) para o minimapa funcionar
    sem internet.
-6. Cadastrar a próxima troca de óleo (km + data) como ponto de partida.
+6. Em Ajustes → Fiesta, registrar a troca de óleo como ponto de partida.
 
 ## Testes no carro
 

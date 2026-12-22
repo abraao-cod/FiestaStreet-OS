@@ -288,3 +288,19 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 3. Alerta acima de 110 °C continua: banner vermelho no topo + som/voz,
    com "Entendido (silenciar voz)". Sem OBD, nenhum alerta dispara.
 4. Layout, Design Fiesta e demais peças iguais aos de antes.
+
+## Teste 17 — Alertas, simulação e consumo (1.11.22)
+
+1. Parado, ligar a **Simulação**: no pico (~112 °C) aparece a faixa com
+   bipe e voz. Abrir Ajustes durante o pico: a faixa continua por cima.
+2. Repetir com o Waze na frente: bipe e voz tocam, sem faixa.
+3. "Entendido" cala o som; a faixa fica até esfriar.
+4. Passageiro observando: andar com a simulação ligada. Acima de 5 km/h ela
+   para sozinha e o botão some.
+5. Ajustes → **Fiesta**: desligar a voz (fica só o bipe) e trocar o aviso do
+   farol entre Desligado, Só à noite e Sempre.
+6. À noite, andando com o farol apagado: até 3 avisos; "Entendido" cala até
+   o farol acender.
+7. Anotar no Diagnóstico se o carro responde **MAF** e **5E**: sem os dois,
+   consumo médio e autonomia ficam em "—".
+8. Peça Medidores do motor baixa (tela Fiesta): um desenho só.

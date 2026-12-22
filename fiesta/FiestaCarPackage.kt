@@ -11,17 +11,25 @@ import java.io.File
  * scripts/apply-fiesta.py decodifica carro-rocam/pacote.b64 no build,
  * porque o push via conector do GitHub só aceita texto UTF-8).
  * O LiteDash lê os carros de filesDir/cars/<id>/, então aqui copiamos
- * os assets para lá uma única vez. Se a pasta já existir, não mexe:
- * a escolha/edição do usuário sempre vence.
+ * os assets para lá. versao.txt (hash gerado no build) diz qual pacote
+ * está instalado: mudou no APK, troca a pasta — antes, quem já tinha
+ * instalado nunca recebia as imagens novas. Cor e ângulo escolhidos
+ * vivem nas preferências do LiteDash, não aqui.
  */
 object FiestaCarPackage {
     private const val ASSET_DIR = "carro-rocam"
+    private const val VERSION_FILE = "versao.txt"
     const val CAR_ID = "ford-fiesta-rocam-sedan-2014"
 
+    @Synchronized
     fun installIfNeeded(context: Context) {
         runCatching {
             val dest = File(File(context.filesDir, "cars"), CAR_ID)
-            if (File(dest, "auto.json").isFile) return
+            val bundled = runCatching {
+                context.assets.open("$ASSET_DIR/$VERSION_FILE").bufferedReader().use { it.readText() }.trim()
+            }.getOrNull()
+            val installed = File(dest, VERSION_FILE).takeIf { it.isFile }?.readText()?.trim()
+            if (File(dest, "auto.json").isFile && (bundled == null || bundled == installed)) return
             val staging = File(dest.parentFile, "$CAR_ID.staging")
             staging.deleteRecursively()
             copyAssetDir(context, ASSET_DIR, staging)

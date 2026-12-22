@@ -43,6 +43,8 @@ import kotlin.math.min
  * meio do ciclo e apaga no fim.
  *
  * Desligar limpa a fonte SIM na hora e volta o dado real (OBD/GPS).
+ * Trava de segurança (FiestaAlertMonitor): para sozinha se o carro
+ * andar acima de 5 km/h, se o motor real passar de 105 °C ou em 10 min.
  * Não persiste: fechou o app, a simulação nasce desligada — nunca
  * confundir com dado real. Enquanto ativa, a home mostra faixa
  * "MODO SIMULAÇÃO" e botão pra parar (ver FiestaOverlay).
@@ -50,6 +52,13 @@ import kotlin.math.min
 object FiestaSimulation {
     var enabled by mutableStateOf(false)
     var headlights by mutableStateOf(false)
+
+    /** Desliga já e devolve o dado real, sem esperar a tela redesenhar. */
+    fun stop(d: Dependencies) {
+        enabled = false
+        headlights = false
+        d.bus.clear(Source.SIM)
+    }
 }
 
 /** Interpolação linear entre pontos (segundo, valor) do ciclo. */
@@ -96,7 +105,7 @@ fun rememberFiestaSimulation(d: Dependencies) {
         var t = 0f
         var fuel = 62f
         var lastSpeed = 0f
-        while (true) {
+        while (FiestaSimulation.enabled) {
             val speed = track(t, SPEED_TRACK)
             val accel = (speed - lastSpeed) * 4f // km/h por segundo
             lastSpeed = speed
@@ -131,13 +140,13 @@ fun rememberFiestaSimulation(d: Dependencies) {
 
 /** Botão discreto no canto da home: liga/desliga a simulação. */
 @Composable
-fun FiestaSimulationButton(modifier: Modifier = Modifier) {
+fun FiestaSimulationButton(d: Dependencies, modifier: Modifier = Modifier) {
     val on = FiestaSimulation.enabled
     Box(
         modifier
             .clip(RoundedCornerShape(20.dp))
             .background(if (on) Color(0xFFD32F2F) else Color(0x66000000))
-            .clickable { FiestaSimulation.enabled = !on }
+            .clickable { if (on) FiestaSimulation.stop(d) else FiestaSimulation.enabled = true }
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         FiestaText(
