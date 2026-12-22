@@ -96,6 +96,10 @@ fun FiestaDiagnosticsScreen(
             PidRow("Nível de combustível", car.fuelPercent?.toString(), "%")
             PidRow("Taxa de consumo", car.fuelRateLh?.let { String.format(Locale("pt", "BR"), "%.1f", it) }, "L/h")
             PidRow("Consumo médio", car.consumptionKmPerLiter?.let { String.format(Locale("pt", "BR"), "%.1f", it) }, "km/l")
+            // Medidor de prova do farol pelo brilho (22/12/2026): o
+            // número que o app enxerga; ligar o farol tem que
+            // derrubar ele (177 -> 20 na Essgoo do Abraão).
+            PidRow("Brilho da tela", rememberFiestaScreenBrightness()?.toString(), "/255")
         }
         VGap(10.dp)
 

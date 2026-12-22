@@ -45,6 +45,7 @@ MAP_PALETTE_REL = "feature/map/src/main/java/com/irvingguerra/litedash/feature/m
 MAP_CANVAS_REL = "feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapCanvas.kt"
 MAP_FRAME_REL = "feature/map/src/main/java/com/irvingguerra/litedash/feature/map/MapFrame.kt"
 GAUGE_STYLES_REL = "app/src/main/java/com/irvingguerra/litedash/GaugeStyles.kt"
+CAR_LIGHTS_REL = "app/src/main/java/com/irvingguerra/litedash/CarLights.kt"
 GAUGE_PANEL_REL = "app/src/main/java/com/irvingguerra/litedash/GaugePanel.kt"
 CAR_IMAGE_REL = "feature/car/src/main/java/com/irvingguerra/litedash/feature/car/CarImage.kt"
 HOME_CAR_REL = "app/src/main/java/com/irvingguerra/litedash/HomeCar.kt"
@@ -54,6 +55,8 @@ TILES_REL = "app/src/main/java/com/irvingguerra/litedash/Tiles.kt"
 PANELS_REL = "app/src/main/java/com/irvingguerra/litedash/Panels.kt"
 STRINGS_REL = "app/src/main/res/values/strings.xml"
 STRINGS_EN_REL = "app/src/main/res/values-en/strings.xml"
+STRINGS_HOME_REL = "app/src/main/res/values/strings_home.xml"
+STRINGS_HOME_EN_REL = "app/src/main/res/values-en/strings_home.xml"
 SYSTEM_SETTINGS_REL = "app/src/main/java/com/irvingguerra/litedash/SystemSettings.kt"
 DESIGNS_REL = "app/src/main/java/com/irvingguerra/litedash/Designs.kt"
 TEMPLATES_REL = "app/src/main/java/com/irvingguerra/litedash/Templates.kt"
@@ -647,6 +650,111 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="design_fiesta">Fiesta</string>\n'
         '    <string name="design_fiesta_tagline">Your Rocam on the road, with neon minimap, cluster and gauges ready. The default.</string>\n'
         '    <string name="design_graphite_tagline">Dark and refined.</string>',
+    ),
+
+    # 14. Consumo e autonomia nos dados da viagem da estrada (pedido
+    #     do Abraão em 22/12/2026, foto do painel Viagem): tres toggles
+    #     novos no mesmo painel (Distancia/Tempo/Media/Direcao), como
+    #     itens do RoadTrip — o painel ja desenha um SwitchRow por item
+    #     e a escolha persiste no Tile.data (trip=...), igual aos
+    #     existentes. DEFAULT_TRIP nao muda (so distancia): os tres
+    #     nascem desligados e nenhum layout atual muda sozinho.
+    #     Valores da mesma fonte da bomba (fiesta/FiestaRoadFuel.kt):
+    #     instantaneo do Signal.CONSUMPTION, medio km/litros da sessao
+    #     e autonomia nivel do tanque x medio (FuelMath); sem leitura,
+    #     "—", nunca numero inventado.
+    (
+        GAUGE_STYLES_REL,
+        '    HEADING("heading", R.string.trip_heading),',
+        '    HEADING("heading", R.string.trip_heading),\n'
+        '    // FiestaStreet-OS: consumo e autonomia (22/12/2026).\n'
+        '    FUEL_AVERAGE("fuelavg", R.string.road_trip_fuel_average),\n'
+        '    FUEL_INSTANT("fuelinstant", R.string.road_trip_fuel_instant),\n'
+        '    FUEL_RANGE("fuelrange", R.string.road_trip_fuel_range),',
+    ),
+    (
+        STRINGS_HOME_REL,
+        '    <string name="trip_heading">Rumbo</string>',
+        '    <string name="trip_heading">Rumbo</string>\n'
+        '    <string name="road_trip_fuel_average">Consumo médio</string>\n'
+        '    <string name="road_trip_fuel_instant">Consumo instantâneo</string>\n'
+        '    <string name="road_trip_fuel_range">Autonomia</string>',
+    ),
+    (
+        STRINGS_HOME_EN_REL,
+        '    <string name="trip_heading">Heading</string>',
+        '    <string name="trip_heading">Heading</string>\n'
+        '    <string name="road_trip_fuel_average">Average consumption</string>\n'
+        '    <string name="road_trip_fuel_instant">Instant consumption</string>\n'
+        '    <string name="road_trip_fuel_range">Range</string>',
+    ),
+    (
+        ROAD_REL,
+        "import com.irvingguerra.litedash.feature.car.REAR_TURN",
+        "import com.irvingguerra.litedash.feature.car.REAR_TURN\n"
+        "import com.fiestastreetos.fiesta.rememberFiestaFuelStats",
+    ),
+    (
+        ROAD_REL,
+        """                for ((item, value) in listOf(RoadTrip.TIME to stats.time, RoadTrip.AVERAGE to stats.average, RoadTrip.HEADING to stats.heading)) {
+                    if (item !in look.trip) continue
+                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+                        Label(stringResource(item.title), Typography.small, c.textMuted, maxLines = 1)
+                        Label(value ?: "—", Typography.subtitle, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }""",
+        """                for ((item, value) in listOf(RoadTrip.TIME to stats.time, RoadTrip.AVERAGE to stats.average, RoadTrip.HEADING to stats.heading)) {
+                    if (item !in look.trip) continue
+                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+                        Label(stringResource(item.title), Typography.small, c.textMuted, maxLines = 1)
+                        Label(value ?: "—", Typography.subtitle, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+                // FiestaStreet-OS: consumo medio, instantaneo e autonomia
+                // (toggles da viagem, 22/12/2026), no mesmo desenho das
+                // linhas acima; sem leitura do OBD, "—".
+                val fuelItems = listOf(RoadTrip.FUEL_AVERAGE, RoadTrip.FUEL_INSTANT, RoadTrip.FUEL_RANGE).filter { it in look.trip }
+                if (fuelItems.isNotEmpty()) {
+                    val fuel = rememberFiestaFuelStats(d, live)
+                    for (item in fuelItems) {
+                        val value = when (item) {
+                            RoadTrip.FUEL_AVERAGE -> fuel.average
+                            RoadTrip.FUEL_INSTANT -> fuel.instant
+                            else -> fuel.range
+                        }
+                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
+                            Label(stringResource(item.title), Typography.small, c.textMuted, maxLines = 1)
+                            Label(value ?: "—", Typography.subtitle, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }""",
+    ),
+
+    # 15. Farol pelo brilho da tela (pedido do Abraão em 22/12/2026):
+    #     na Essgoo dele, ligar o farol derruba o brilho de 177 para
+    #     20 (MCU pelo fio ILL, mesmo no manual) e o Aprender nao
+    #     ofereceu o brilho como candidato. O brilho entra como fonte
+    #     automatica em rememberLightsNight — o ponto unico por onde
+    #     o sinal ja flui (peca Farol, feixe no modelo/estrada, alerta
+    #     "Ligue o farol", tema noite) — so quando nao ha sinal
+    #     aprendido nem de fabrica (NWD), que continuam mandando.
+    #     Histerese e protecao (app escrevendo o brilho) vivem em
+    #     fiesta/FiestaBrightnessLights.kt.
+    (
+        CAR_LIGHTS_REL,
+        "import com.irvingguerra.litedash.core.ui.Button",
+        "import com.fiestastreetos.fiesta.rememberFiestaBrightnessLights\n"
+        "import com.irvingguerra.litedash.core.ui.Button",
+    ),
+    (
+        CAR_LIGHTS_REL,
+        """    val key = learned ?: factory?.first ?: return null
+    val on = (if (learned != null) prefs.lightsOnValue else factory?.second) ?: return null""",
+        """    val key = learned ?: factory?.first
+    val on = if (learned != null) prefs.lightsOnValue else factory?.second
+    // FiestaStreet-OS: sem sinal aprendido nem de fabrica, o farol
+    // pelo brilho da tela (177 -> 20 na Essgoo do Abraao, 22/12/2026).
+    if (key == null || on == null) return rememberFiestaBrightnessLights(prefs)""",
     ),
 
 ]

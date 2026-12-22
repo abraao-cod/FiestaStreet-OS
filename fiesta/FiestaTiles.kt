@@ -124,8 +124,8 @@ fun FiestaHeadlightTile(d: Dependencies, onOpenAppearance: () -> Unit) {
     val colors = LocalColors.current
     val (title, subtitle, titleColor) = when {
         alert -> Triple("Ligue o farol", "andando com o farol apagado", Color(0xFFFFB020))
-        headlightsOn == true -> Triple("Farol aceso", "sinal ILL do carro", Color(0xFF35A7FF))
-        headlightsOn == false -> Triple("Farol apagado", "sinal ILL do carro", colors.textMuted)
+        headlightsOn == true -> Triple("Farol aceso", "sinal do carro", Color(0xFF35A7FF))
+        headlightsOn == false -> Triple("Farol apagado", "sinal do carro", colors.textMuted)
         else -> Triple("Farol: sem leitura", "toque pra aprender o sinal", colors.textMuted)
     }
     FiestaTileCard(400f, 92f, onClick = onOpenAppearance) {
