@@ -146,6 +146,16 @@ EXTRA_PATCHES = [
         "                // FiestaStreet-OS: farol (ILL) e luz de freio sobre a traseira do Rocam.\n"
         "                if (pkg.id == FiestaCarPackage.CAR_ID) FiestaRoadLights(d)",
     ),
+    # 2b. Road.kt: Rocam um pouco menor na vista da via (0,50 da
+    #     altura em vez de 0,55), pra vista ficar mais alta/aerea e o
+    #     feixe do farol respirar na pista a frente (referencia do
+    #     Abraao, 22/12/2026). Outros modelos ficam como o original.
+    (
+        ROAD_REL,
+        "        val box = height * 0.55f",
+        "        // FiestaStreet-OS: Rocam menor = vista mais alta, feixe longo.\n"
+        "        val box = height * if (pkg?.id == FiestaCarPackage.CAR_ID) 0.50f else 0.55f",
+    ),
     # 3b. Icons.kt: ícone do farol baixo na mesma grade de 24 e traço
     #     de 2 dos ícones nativos (correção 22/12/2026: o desenho à
     #     mão em Canvas destoava do sistema). Usado no banner "Ligue

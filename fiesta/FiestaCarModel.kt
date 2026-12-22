@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -114,6 +116,32 @@ private fun DrawScope.glowAt(frame: Pair<Offset, Size>, x: Float, y: Float, colo
     drawCircle(color.copy(alpha = alpha), box.width * 0.014f, center)
 }
 
+/**
+ * Elipse de luz com feather TOTAL: gradiente radial desenhado num
+ * circulo escalado na vertical, alpha caindo em curva suave ate zero
+ * na borda. Nenhum poligono, nenhum corte seco — e assim que a luz
+ * real se espalha no asfalto (referencia do Abraao, 22/12/2026:
+ * vista alta noturna, feixe longo e macio, centro brilhante).
+ */
+private fun DrawScope.softLight(center: Offset, radiusX: Float, radiusY: Float, color: Color, alpha: Float) {
+    if (alpha <= 0.003f || radiusX <= 0f || radiusY <= 0f) return
+    withTransform({ scale(1f, radiusY / radiusX, center) }) {
+        drawCircle(
+            Brush.radialGradient(
+                0f to color.copy(alpha = alpha),
+                0.35f to color.copy(alpha = alpha * 0.55f),
+                0.65f to color.copy(alpha = alpha * 0.20f),
+                0.85f to color.copy(alpha = alpha * 0.06f),
+                1f to Color.Transparent,
+                center = center,
+                radius = radiusX,
+            ),
+            radius = radiusX,
+            center = center,
+        )
+    }
+}
+
 @Composable
 fun FiestaRoadLights(d: Dependencies, modifier: Modifier = Modifier) {
     val headlights = rememberLightsNight(d.prefs) == true
@@ -121,64 +149,46 @@ fun FiestaRoadLights(d: Dependencies, modifier: Modifier = Modifier) {
     if (!headlights && brakeGlow <= 0.01f) return
 
     Canvas(modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
         if (headlights) {
-            // Clarão do farol NO ASFALTO à frente (correção 22/12/2026,
-            // foto do Abraão na simulação: o trapézio antigo subia pro
-            // céu). A caixa desta camada é a do carro na vista da via
-            // (Road.kt: altura 0,55 da peça, encostada embaixo), então o
-            // horizonte da estrada (0,34 da peça) cai a cerca de -0,14
-            // desta altura, e o teto do Rocam no quadro traseiro fica a
-            // ~0,31. O clarão é a poça de luz projetada pra frente:
-            // larga junto ao carro, estreitando em perspectiva rumo ao
-            // horizonte e sumindo antes dele — nunca acima da estrada.
-            // Camadas concêntricas com alpha baixo dão a borda macia,
-            // sem virar bloco opaco sobre a pista nem sobre o carro.
+            // Feixe do farol como LUZ, nao como forma (v1.11.20,
+            // referencia do Abraao: carro preto em vista alta, feixe
+            // longo e difuso). A caixa desta camada e a do carro na
+            // vista da via (Road.kt: altura 0,50 da peca pro Rocam,
+            // encostada embaixo), entao o horizonte (0,34 da peca) cai
+            // a cerca de -0,28 desta altura e o teto do Rocam fica a
+            // ~0,31. Camadas de elipses suaves empilhadas: ambiente
+            // larga, poca principal, nucleo quente e alongado rumo ao
+            // horizonte e os dois cones dos farois. Tudo some antes
+            // do horizonte e nada tem borda visivel.
             val warm = Color(0xFFFFE9A8)
-            fun pool(halfNear: Float, halfFar: Float, alpha: Float) {
-                val nearY = size.height * 0.30f
-                val farY = -size.height * 0.06f
-                val path = Path().apply {
-                    moveTo(size.width * (0.5f - halfNear), nearY)
-                    quadraticTo(
-                        size.width * (0.5f - halfNear * 0.82f), size.height * 0.08f,
-                        size.width * (0.5f - halfFar), farY,
-                    )
-                    lineTo(size.width * (0.5f + halfFar), farY)
-                    quadraticTo(
-                        size.width * (0.5f + halfNear * 0.82f), size.height * 0.08f,
-                        size.width * (0.5f + halfNear), nearY,
-                    )
-                    quadraticTo(size.width * 0.5f, size.height * 0.34f, size.width * (0.5f - halfNear), nearY)
-                    close()
-                }
-                drawPath(
-                    path,
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.45f to warm.copy(alpha = alpha * 0.35f),
-                        1f to warm.copy(alpha = alpha),
-                        startY = farY,
-                        endY = nearY,
-                    ),
-                )
+            val hot = Color(0xFFFFF6DC)
+            clipRect(bottom = h * 0.40f) {
+                // Ambiente: o clarão geral sobre a pista à frente.
+                softLight(Offset(w * 0.50f, h * 0.02f), w * 0.38f, h * 0.48f, warm, 0.18f)
+                // Poça principal projetada no asfalto.
+                softLight(Offset(w * 0.50f, h * 0.10f), w * 0.29f, h * 0.42f, warm, 0.34f)
+                // Núcleo brilhante e longo, o centro do feixe.
+                softLight(Offset(w * 0.50f, -h * 0.04f), w * 0.145f, h * 0.40f, hot, 0.50f)
+                // Os dois cones, um de cada farol, convergindo à frente.
+                softLight(Offset(w * 0.40f, h * 0.08f), w * 0.105f, h * 0.32f, hot, 0.22f)
+                softLight(Offset(w * 0.60f, h * 0.08f), w * 0.105f, h * 0.32f, hot, 0.22f)
+                // Brilho perto do carro, onde a luz bate primeiro.
+                softLight(Offset(w * 0.50f, h * 0.26f), w * 0.22f, h * 0.17f, warm, 0.28f)
+                // Respingo ao lado dos para-lamas dianteiros.
+                softLight(Offset(w * 0.20f, h * 0.40f), w * 0.13f, h * 0.16f, warm, 0.07f)
+                softLight(Offset(w * 0.80f, h * 0.40f), w * 0.13f, h * 0.16f, warm, 0.07f)
             }
-            pool(halfNear = 0.30f, halfFar = 0.085f, alpha = 0.10f)
-            pool(halfNear = 0.24f, halfFar = 0.065f, alpha = 0.12f)
-            pool(halfNear = 0.17f, halfFar = 0.045f, alpha = 0.12f)
-            // Respingo suave ao lado dos para-lamas dianteiros, onde a
-            // luz escapa da carroceria: elipses bem transparentes.
-            for (side in listOf(0.22f, 0.78f)) {
-                val center = Offset(size.width * side, size.height * 0.42f)
-                drawOval(
-                    Brush.radialGradient(
-                        listOf(warm.copy(alpha = 0.08f), Color.Transparent),
-                        center,
-                        size.width * 0.13f,
-                    ),
-                    topLeft = Offset(center.x - size.width * 0.13f, center.y - size.height * 0.15f),
-                    size = Size(size.width * 0.26f, size.height * 0.30f),
-                )
-            }
+        }
+        // Brilho vermelho difuso no chao ATRAS do carro, como na
+        // referencia: lanterna acesa junto com o farol (suave) e
+        // freio por cima (forte, pela derivada de velocidade).
+        val tail = maxOf(brakeGlow, if (headlights) 0.50f else 0f)
+        if (tail > 0.01f) {
+            val red = Color(0xFFFF2015)
+            softLight(Offset(w * 0.50f, h * 0.90f), w * 0.31f, h * 0.19f, red, 0.34f * tail)
+            softLight(Offset(w * 0.50f, h * 0.86f), w * 0.19f, h * 0.11f, red, 0.42f * tail)
         }
         if (brakeGlow > 0.01f) {
             val frame = frameRect()
