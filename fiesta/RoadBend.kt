@@ -42,6 +42,18 @@ class RoadBend {
     /** Para onde a pista vai lá longe: + à direita. */
     val towards: Float get() = -endSlope
 
+    /** Quanto da linha da rota se vê: 0 sem rota; some e volta junto com a curva. */
+    val presence: Float get() = if (route == null) 0f else gain
+
+    /** De 0 (manobra a [WINDOW_M] ou mais) a 1 (a [FULL_M] ou menos, até sair dela). */
+    fun closeness(): Float {
+        for (t in turns) {
+            val away = (t.atM - at).toFloat()
+            if (away > -ARC_M / 2f) return smooth((WINDOW_M - away) / (WINDOW_M - FULL_M))
+        }
+        return 0f
+    }
+
     /**
      * Um passo de [seconds]. [on] = a rota (null = sem rota, fora dela ou já
      * chegou), [list] = as manobras dela em ordem, [doneM] = metros andados.

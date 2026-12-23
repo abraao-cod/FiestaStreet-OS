@@ -360,3 +360,16 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 6. Anotar se a tela engasga durante a curva, principalmente na Cidade neon.
 7. Simulação ligada, tela em pé e deitada: a faixa não cobre a barra de status;
    em Ajustes, aparece embaixo, sem cobrir o título.
+
+## Teste 22 — Linha da rota no asfalto (1.12.4)
+
+1. Com rota do mapa interno, a peça Estrada mostra a linha verde saindo da
+   frente do carro. Na Perseguição, um rastro sai de baixo dele. Repetir nas
+   três câmeras e nas quatro paisagens, na tela inicial e em tela cheia.
+2. Chegando na manobra, a linha curva com a pista e as setas ficam mais fortes.
+3. Terminar a rota, sair dela ou chegar: a linha some aos poucos.
+4. Ajustes → Fiesta → Linha da rota na estrada: Desligada some na hora; fechar
+   e reabrir o app mantém a escolha.
+5. Sem rota, ou com Maps e Waze no Zlink: nenhuma linha.
+6. Noite e Cidade neon, em tela cheia e andando: quando um poste passa, o
+   reflexo corre pela lataria sem nenhum quadrado preto em volta do carro (1.12.5).

@@ -89,6 +89,12 @@ fun main() {
     repeat(120) { c.advance(null, emptyList(), 0.0, 20f, 1f / 60) }
     check("sem rota outra vez, reta", c.straight)
 
+    // Linha da rota: aparece com rota, some sem ela; as setas acendem chegando perto.
+    check("sem rota, sem linha", none.presence == 0f && c.presence == 0f)
+    check("com rota, linha inteira", stoppedAt(400.0, 90f).presence == 1f)
+    check("longe, setas calmas", stoppedAt(200.0, 90f).closeness() == 0f)
+    check("perto, setas fortes", stoppedAt(50.0, 90f).closeness() == 1f)
+
     // Nunca dobra sobre si mesma: a borda esquerda fica sempre à esquerda da direita.
     for (angle in listOf(-170f, -90f, -30f, 30f, 90f, 170f)) for (d in 0..140 step 10) {
         val s = stoppedAt(d.toDouble(), angle)

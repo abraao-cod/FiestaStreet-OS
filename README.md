@@ -101,7 +101,7 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (23/12/2026 — 1.12.3)
+## Status (23/12/2026 — 1.12.5)
 
 - Rocam refeito em 3D nas medidas reais do sedan 2013/14
   (`carro-rocam/scripts/cena/`): 8 ângulos do giro e a vista da estrada.
@@ -124,6 +124,8 @@ GitHub a cada build.
 - Com rota interna, a pista do Rocam curva para a próxima manobra: começa a
   150 m, ângulo real a partir de 60 m, até 55° (`fiesta/RoadBend.kt`, testes em
   `tests/RoadBendTest.kt`). Sem rota, o desenho é o de sempre.
+- Linha da rota pintada no asfalto, com setas que correm e se acendem perto da
+  manobra. Liga e desliga em Ajustes → Fiesta; só com rota do mapa interno.
 - A faixa da simulação respeita a barra de status e, em Ajustes, fica embaixo.
 - Placa padrão Mercosul editável em Ajustes → Fiesta. Fica só no aparelho:
   não colocar placa real no código nem nas imagens (repositório público).

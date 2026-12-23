@@ -80,6 +80,11 @@ class FiestaPrefs(context: Context) {
         get() = RoadCamera.entries.firstOrNull { it.name == prefs.getString("road_camera", null) } ?: RoadCamera.HIGH
         set(value) = prefs.edit().putString("road_camera", value.name).apply()
 
+    /** Linha da rota pintada na pista da peça Estrada. */
+    var routeLine: Boolean
+        get() = prefs.getBoolean("route_line", true)
+        set(value) = prefs.edit().putBoolean("route_line", value).apply()
+
     var roadLandscape: RoadLandscape
         get() = RoadLandscape.entries.firstOrNull { it.name == prefs.getString("road_landscape", null) } ?: RoadLandscape.NIGHT
         set(value) = prefs.edit().putString("road_landscape", value.name).apply()

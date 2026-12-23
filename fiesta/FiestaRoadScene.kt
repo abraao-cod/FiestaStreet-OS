@@ -265,7 +265,8 @@ private object SceneCache {
                 (if (melt) beamOnly(bitmap(own, "farol", full)) else bitmap(own, "farol", full)).asImageBitmap(), light(base, "lanterna", full),
                 painted(bitmap(lit, "carro", carW), bitmap(base, "carro-pintura", carW), paint).asImageBitmap(),
                 image(base, "carro-luz", carW), image(base, "carro-freio", carW),
-                List(SHINE_FRAMES) { light(base, "reflexo-$it", carW) },
+                // Sempre sem o fundo preto: o carro é uma camada só dele, sem pista embaixo.
+                List(SHINE_FRAMES) { lightOnly(bitmap(base, "reflexo-$it", carW)).asImageBitmap() },
                 if (camera == RoadCamera.SIDE) image(lit, "rodas", carW) else null,
                 SceneryImages.load(landscape, ::raw) { if (melt) lightOnly(it) else it },
                 view,
@@ -372,8 +373,10 @@ fun FiestaRoadScene(
     ) {
         val scene = images ?: return@Canvas
         val h = sceneHeight(view, size.width, size.height, melt)
-        view.bend = route.advance(speed()).takeUnless { it.straight }
-        drawRoadLayer(scene, scenery, mesh, view, h, head, brake, laps.advance(phase()), effect(), rush(), melt, closed)
+        val bend = route.advance(speed())
+        view.bend = bend.takeUnless { it.straight }
+        val line = if (FiestaCarLook.routeLine) bend.presence else 0f
+        drawRoadLayer(scene, scenery, mesh, view, h, head, brake, laps.advance(phase()), effect(), rush(), melt, closed, line, bend.closeness())
         view.bend = null
     }
     Canvas(modifier.fillMaxSize()) {
@@ -411,6 +414,8 @@ private fun DrawScope.drawRoadLayer(
     rush: Float,
     melt: Boolean,
     closed: Float,
+    line: Float,
+    near: Float,
 ) {
     val w = h * ASPECT
     val left = (size.width - w) / 2f
@@ -436,7 +441,7 @@ private fun DrawScope.drawRoadLayer(
         else layer(s.beam, left, top, w, h, head, BlendMode.Plus)
     }
     if (tail > 0.01f) layer(s.tail, left, top, w, h, tail * look.tailOnRoad, BlendMode.Plus)
-    with(scenery) { drawPassing(s.props, view, h, top, head, lap, effect, rush, melt) }
+    with(scenery) { drawPassing(s.props, view, h, top, head, lap, effect, rush, melt, line, near) }
     if (melt) {
         // Some aos poucos nas quatro bordas, como a via original do LiteDash.
         val from = maxOf(0f, left)

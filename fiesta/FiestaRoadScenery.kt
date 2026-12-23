@@ -57,6 +57,21 @@ private const val BLOCKS = 8
 private const val OUTLINE = 28
 
 private const val PINES = 24
+/** A linha da rota: do para-choque até onde a pista já é um fio. */
+private const val ROUTE_FROM_M = 4.3f
+private const val ROUTE_TO_M = 150f
+private const val ROUTE_PIECES = 30
+/** Meia largura, em metros. */
+private const val LINE_WIDE = 0.55f
+/** 0,35 × 720 m é múltiplo de 9 m e de 2,25 m: a volta da contagem não dá pulo. */
+private const val ARROW_GAP_M = 9f
+private const val ARROWS = 9
+
+/** O rastro da Perseguição vai até embaixo do carro. */
+private const val TRAIL_TO_M = 0.6f
+private const val TRAIL_PIECES = 28
+private const val TRAIL_GAP_M = 2.25f
+
 private const val PINE_SPAN_M = 180f
 
 /** Figuras que passam: fachadas na Cidade neon, pinheiros no Pôr do sol. */
@@ -97,8 +112,12 @@ internal class Scenery(val landscape: RoadLandscape) {
         effect: Float,
         rush: Float,
         melt: Boolean,
+        line: Float,
+        near: Float,
     ) {
         val driven = lap * DASH_PERIOD_M
+        // Pintada no chão: o que estiver na frente, numa curva, cobre a linha.
+        if (line > 0.01f) drawRouteLine(view, h, top, driven, line, near)
         when (landscape) {
             RoadLandscape.NIGHT -> {
                 if (effect > 0.02f) drawGrass(view, h, top, head, driven, effect)
@@ -168,6 +187,68 @@ internal class Scenery(val landscape: RoadLandscape) {
             start += DASH_PERIOD_M
         }
     }
+
+    /**
+     * A rota no asfalto, do verde dela no minimapa: sai da frente do carro,
+     * segue a curva e some ao longe. As setas correm para a frente com a
+     * velocidade e ficam mais fortes chegando na manobra ([near]).
+     */
+    private fun DrawScope.drawRouteLine(view: SceneView, h: Float, top: Float, driven: Float, shown: Float, near: Float) {
+        for (i in 0 until ROUTE_PIECES) {
+            val x0 = routeX(i)
+            val x1 = routeX(i + 1)
+            // Nasce no para-choque e se apaga ao longe, sem ponta.
+            val mid = (x0 + x1) / 2f
+            val fade = ((mid - ROUTE_FROM_M) / 2.5f).coerceIn(0.35f, 1f) * (1f - mid / ROUTE_TO_M).coerceIn(0f, 1f).pow(0.6f) * shown
+            ribbon(view, h, top, x0, x1, LINE_WIDE * 1.9f, ROUTE, 0.16f * fade, BlendMode.Plus)
+            ribbon(view, h, top, x0, x1, LINE_WIDE, ROUTE, 0.62f * fade, BlendMode.SrcOver)
+        }
+        val run = driven * 0.35f % ARROW_GAP_M
+        val strong = (0.35f + 0.60f * near) * shown
+        for (k in ARROWS downTo 0) {
+            val away = 1.5f + run + k * ARROW_GAP_M
+            val fade = (away / 5f).coerceIn(0f, 1f) * ((ARROW_GAP_M * ARROWS - away) / 25f).coerceIn(0f, 1f)
+            arrow(view, h, top, ROUTE_FROM_M + away, strong * fade)
+        }
+        // Câmera baixa atrás do carro: ele tapa a linha à frente. Um rastro sai de baixo dele.
+        if (view.z < 1.6f) {
+            val from = view.aheadAt(0.95f, 0f)
+            val step = (TRAIL_TO_M - from) / TRAIL_PIECES
+            for (i in 0 until TRAIL_PIECES) {
+                val x = from + i * step
+                val fade = ((i + 0.5f) / TRAIL_PIECES).pow(1.3f) * shown
+                ribbon(view, h, top, x, x + step, LINE_WIDE, ROUTE, 0.55f * fade, BlendMode.SrcOver)
+            }
+            for (k in 0..2) {
+                val x = from + driven * 0.35f % TRAIL_GAP_M + k * TRAIL_GAP_M
+                arrow(view, h, top, x, strong * ((x - from) / 2.5f).coerceIn(0f, 1f) * ((TRAIL_TO_M - x) / 0.8f).coerceIn(0f, 1f), 0.5f)
+            }
+        }
+    }
+
+    /** Uma seta deitada no chão, com a ponta para a frente. */
+    private fun DrawScope.arrow(view: SceneView, h: Float, top: Float, x: Float, alpha: Float, size: Float = 1f) {
+        if (alpha < 0.01f) return
+        val cx = this.size.width / 2f
+        for (side in SIDES) {
+            val y = side * LINE_WIDE * 0.72f
+            shape(
+                view.project(x + 1.5f * size, 0f, h, cx, top), view.project(x, y, h, cx, top),
+                view.project(x - 0.9f * size, y, h, cx, top), view.project(x + 0.6f * size, 0f, h, cx, top),
+                Color.White, alpha,
+            )
+        }
+    }
+
+    /** Pedaços curtos perto, longos longe. */
+    private fun routeX(i: Int): Float {
+        val t = i / ROUTE_PIECES.toFloat()
+        return ROUTE_FROM_M + (ROUTE_TO_M - ROUTE_FROM_M) * t * t
+    }
+
+    private fun DrawScope.ribbon(
+        view: SceneView, h: Float, top: Float, x0: Float, x1: Float, half: Float, color: Color, alpha: Float, blend: BlendMode,
+    ) = ground(view, h, top, x0, x1, -half, half, color, alpha, blend)
 
     /** Um retângulo no chão. */
     private fun DrawScope.ground(
@@ -563,6 +644,7 @@ private val FLOOR_LINE = Color(0xFF80878C)
 private val RAIL_POST = Color(0xFF30292B)
 private val PINE_NEAR = Color(0xFF161313)
 private val PINE_MIST = Color(0xFF85595C)
+private val ROUTE = Color(0xFF22E06C)
 private val NEON_BLUE = Color(0xFF40BFFF)
 private val NEON_POLE = Color(0xFF1F1729)
 private val SIDE_WALL = Color(0xFF180E21)

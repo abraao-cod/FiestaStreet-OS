@@ -73,6 +73,8 @@ object FiestaCarLook {
         private set
     var landscape by mutableStateOf(RoadLandscape.NIGHT)
         private set
+    var routeLine by mutableStateOf(true)
+        private set
     private var loaded = false
 
     fun load(context: Context) {
@@ -82,6 +84,7 @@ object FiestaCarLook {
         plate = prefs.carPlate
         camera = prefs.roadCamera
         landscape = prefs.roadLandscape
+        routeLine = prefs.routeLine
     }
 
     fun setPlate(prefs: FiestaPrefs, text: String) {
@@ -98,6 +101,11 @@ object FiestaCarLook {
     fun setLandscape(prefs: FiestaPrefs, value: RoadLandscape) {
         prefs.roadLandscape = value
         landscape = value
+    }
+
+    fun setRouteLine(prefs: FiestaPrefs, value: Boolean) {
+        prefs.routeLine = value
+        routeLine = value
     }
 }
 

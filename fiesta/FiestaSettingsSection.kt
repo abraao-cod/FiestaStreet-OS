@@ -49,6 +49,7 @@ fun FiestaSettingsSection() {
             PlateCard(prefs)
             CameraCard(prefs)
             LandscapeCard(prefs)
+            RouteLineCard(prefs)
             VoiceCard(prefs)
             HeadlightCard(prefs)
             FuelLevelCard(prefs)
@@ -119,6 +120,20 @@ private fun LandscapeCard(prefs: FiestaPrefs) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (l in RoadLandscape.entries) {
                 FiestaButton(l.label, { FiestaCarLook.setLandscape(prefs, l) }, Modifier.weight(1f), primary = FiestaCarLook.landscape == l)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RouteLineCard(prefs: FiestaPrefs) {
+    FiestaCard(Modifier.fillMaxWidth()) {
+        FiestaLabel("Linha da rota na estrada")
+        VGap(4.dp)
+        Hint("Com uma rota do mapa do app. Maps e Waze não informam a rota ao launcher.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((value, label) in listOf(true to "Ligada", false to "Desligada")) {
+                FiestaButton(label, { FiestaCarLook.setRouteLine(prefs, value) }, Modifier.weight(1f), primary = FiestaCarLook.routeLine == value)
             }
         }
     }
