@@ -160,9 +160,9 @@ private data class ConfigGaugeSpec(
     val format: (Float) -> String,
 )
 
-private val ConfigGauges = listOf(
+private val ConfigGauges get() = listOf(
     ConfigGaugeSpec("RPM", Signal.RPM, 0f, 7000f, 5500f / 7000f, LibBlue) { it.roundToInt().toString() },
-    ConfigGaugeSpec("Arrefecimento", Signal.COOLANT, 0f, 130f, 105f / 130f, LibAmber) { "${it.roundToInt()}°C" },
+    ConfigGaugeSpec("Arrefecimento", Signal.COOLANT, 0f, 130f, FiestaConfig.COOLANT_WARN_C / 130f, LibAmber) { "${it.roundToInt()}°C" },
     ConfigGaugeSpec("Voltagem", Signal.VOLTAGE, 9f, 16f, 0.92f, LibGreen) {
         String.format(Locale("pt", "BR"), "%.1f V", it)
     },
@@ -184,7 +184,8 @@ fun FiestaConfigGaugeTile(d: Dependencies) {
     val context = LocalContext.current
     val prefs = remember { FiestaPrefs(context) }
     var index by remember { mutableIntStateOf(prefs.gaugeSignalIndex.coerceIn(0, ConfigGauges.lastIndex)) }
-    val spec = ConfigGauges[index]
+    val gauges = ConfigGauges
+    val spec = gauges[index]
     val value = d.bus.watch(spec.signal)
     val colors = LocalColors.current
     Card(Modifier.fillMaxSize()) {
@@ -195,7 +196,7 @@ fun FiestaConfigGaugeTile(d: Dependencies) {
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) {
-                    index = (index + 1) % ConfigGauges.size
+                    index = (index + 1) % gauges.size
                     prefs.gaugeSignalIndex = index
                 }
                 .padding(8.dp),
@@ -259,6 +260,9 @@ fun FiestaAlertsTile(d: Dependencies) {
     // Leitura solta não vira alerta; a voltagem ainda cai na partida.
     val hot = rememberHeld(coolant != null && coolant >= FiestaConfig.COOLANT_WARN_C, 5_000)
     val voltageOff = rememberHeld(voltage != null && (voltage < VOLTAGE_LOW || voltage > VOLTAGE_HIGH), 10_000)
+    // O tanque balança nas curvas e a rotação lê errado de vez em quando.
+    val lowFuel = rememberHeld(fuel != null && fuel <= FiestaConfig.FUEL_LOW_PERCENT, 10_000)
+    val highRpm = rememberHeld(rpm != null && rpm >= 5500f, 1_500)
     val alerts = mutableListOf<ThresholdAlert>()
     coolant?.takeIf { hot }?.let {
         when {
@@ -273,11 +277,11 @@ fun FiestaAlertsTile(d: Dependencies) {
             it > VOLTAGE_HIGH -> alerts += ThresholdAlert(2, "Voltagem alta: $v", LibAmber)
         }
     }
-    fuel?.let {
-        if (it <= 15f) alerts += ThresholdAlert(1, "Combustível em ${it.roundToInt()}% — abasteça", LibAmber)
+    fuel?.takeIf { lowFuel }?.let {
+        alerts += ThresholdAlert(1, "Combustível em ${it.roundToInt()}% — abasteça", LibAmber)
     }
-    rpm?.let {
-        if (it >= 5500f) alerts += ThresholdAlert(1, "RPM alto: ${it.roundToInt()}", LibAmber)
+    rpm?.takeIf { highRpm }?.let {
+        alerts += ThresholdAlert(1, "RPM alto: ${it.roundToInt()}", LibAmber)
     }
     val anyReading = coolant != null || voltage != null || fuel != null || rpm != null
     val top = alerts.maxByOrNull { it.severity }

@@ -101,8 +101,30 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (23/12/2026 — 1.12.10)
+## Status (23/12/2026 — 1.12.11)
 
+- **App em português**, dentro do APK e sem internet: o pacote do LiteDash mais as
+  frases deste projeto (`fiesta/idioma/pt.json`). É o idioma inicial; muda em Ajustes →
+  Idioma. O build para se faltar alguma frase (`fiesta/FiestaLanguage.kt`).
+- **Ajustes de cada widget** ao organizar: toque nele e a barra traz Trazer para
+  frente, Enviar para trás, transparência, largura e altura
+  (`fiesta/dashboard/TileBar.kt`, contas em `TileRules.kt`, testes em
+  `tests/TileRulesTest.kt`). No cartão some só o fundo; em mapa e painel, a peça toda.
+- **Widgets menores**: quase todos até 2 × 1 células. Abaixo do tamanho antigo a peça
+  mostra só o número principal ou encolhe inteira (`fiesta/FiestaSizes.kt`).
+- **Cartões de um dado**: velocidade, distância, tempo, média, arrefecimento, consumo,
+  autonomia, RPM, combustível e bateria (`fiesta/FiestaDataTile.kt`).
+- **Estrada em tela cheia editável** (`fiesta/FiestaRoadBoard.kt`): organização própria,
+  com qualquer widget. Vem com velocidade, arrefecimento, distância, tempo, média,
+  mapinha e música (`fiesta/dashboard/RoadLayout.kt`).
+- **Mapinha**: degradê das bordas ajustável, favoritos em bolinhas e, segurando o dedo,
+  o mapa grande nas mesmas cores, com busca, favoritos e rota (`fiesta/FiestaBigMap.kt`,
+  `fiesta/map/MapDots.kt`, testes em `tests/MapDotsTest.kt`).
+- Correções: luz de freio que ficava presa acesa e brilho de curva que não acendia
+  (`fiesta/BrakeSense.kt`, testes em `tests/SenseTest.kt`); voz que não tentava de novo;
+  alerta que seguia na tela depois da simulação; combustível e RPM com uma leitura só;
+  medidores no limite de temperatura escolhido.
+- O build para se o commit do LiteDash não existir ou se o APK de release falhar.
 - Peça **Painel Street** (Adicionar widget → Seu carro): RPM e combustível em
   barras, marcha provável, velocidade digital e em arco, em neon sobre um fundo
   translúcido, para pôr por cima de outros cartões (`fiesta/FiestaStreetGauge.kt`,
@@ -177,7 +199,7 @@ GitHub a cada build.
   não der nenhum dos dois, continuam em "—".
 - O build usa um commit fixo do LiteDash e para se ele não existir.
 - Regras dos alertas testadas em `tests/AlertLogicTest.kt`.
-- **Falta validar no carro:** ver Testes 17 e 23 a 29 em `docs/TESTES-NO-CARRO.md`.
+- **Falta validar no carro:** ver Testes 17 e 23 a 30 em `docs/TESTES-NO-CARRO.md`.
 
 ## Instalar na multimídia (quando o APK existir)
 

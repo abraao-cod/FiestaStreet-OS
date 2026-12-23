@@ -128,12 +128,16 @@ fun FiestaNeonMinimapTile(d: Dependencies, tileId: String) {
 
 /**
  * O modelo transparente: só as ruas, a rota fina e a seta do carro, sem
- * cartão nem fundo, para ficar por cima da peça Estrada. As bordas somem.
+ * cartão nem fundo, para ficar por cima da peça Estrada. As bordas somem
+ * na largura escolhida em Ajustes → Fiesta.
  */
 @Composable
 private fun GlassMinimap(d: Dependencies, tileId: String, neon: NeonColor, left: String?, onTap: () -> Unit) {
     // Sem o brilho do toque, que pintaria o retângulo inteiro.
     val touch = remember { MutableInteractionSource() }
+    val fade = FiestaCarLook.neonFade / 100f
+    val sides = remember(fade) { Brush.horizontalGradient(*edges(fade.coerceAtLeast(0.01f))) }
+    val foot = remember(fade) { Brush.verticalGradient(*edges(fade.coerceAtLeast(0.01f))) }
     Box(Modifier.fillMaxSize().clickable(interactionSource = touch, indication = null, onClick = onTap)) {
         if (d.trip.position == null) MapWaiting(
             d.trip,
@@ -145,8 +149,10 @@ private fun GlassMinimap(d: Dependencies, tileId: String, neon: NeonColor, left:
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
-                    drawRect(SIDES, blendMode = BlendMode.DstIn)
-                    drawRect(FOOT, blendMode = BlendMode.DstIn)
+                    if (fade > 0f) {
+                        drawRect(sides, blendMode = BlendMode.DstIn)
+                        drawRect(foot, blendMode = BlendMode.DstIn)
+                    }
                 },
         )
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -164,8 +170,8 @@ private fun ShadowText(text: String, size: TextUnit, color: Color, weight: FontW
     maxLines = 1,
 )
 
-private val SIDES = Brush.horizontalGradient(0f to Color.Transparent, 0.2f to Color.Black, 0.8f to Color.Black, 1f to Color.Transparent)
-private val FOOT = Brush.verticalGradient(0f to Color.Black, 0.76f to Color.Black, 0.92f to Color.Transparent, 1f to Color.Transparent)
+/** O degradê das bordas: [wide] = quanto de cada lado ele ocupa. */
+private fun edges(wide: Float) = arrayOf(0f to Color.Transparent, wide to Color.Black, 1f - wide to Color.Black, 1f to Color.Transparent)
 
 /** Guarda o rumo acumulado: de 350° para 10° o anel gira 20°, não volta 340°. */
 private class Swing {

@@ -100,6 +100,11 @@ class FiestaPrefs(context: Context) {
         get() = prefs.getBoolean("neon_glass", false)
         set(value) = prefs.edit().putBoolean("neon_glass", value).apply()
 
+    /** Largura do degradê do mapinha transparente, em % de cada lado. */
+    var neonFade: Int
+        get() = prefs.getInt("neon_fade", 20).coerceIn(0, 45)
+        set(value) = prefs.edit().putInt("neon_fade", value).apply()
+
     /** Um cartão pode ficar em cima do outro na tela inicial. */
     var cardOverlap: Boolean
         get() = prefs.getBoolean("card_overlap", true)

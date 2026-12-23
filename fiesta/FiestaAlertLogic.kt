@@ -214,6 +214,16 @@ class HeadlightAlarm {
         active = false
     }
 
+    /** Começou ou parou a simulação: o que ela contou não vale para o carro, nem o contrário. */
+    fun clear() {
+        active = false
+        muted = false
+        sounds = 0
+        lastAt = NEVER
+        darkSince = NEVER
+        stoppedSince = NEVER
+    }
+
     companion object {
         const val EVERY_MS = 30_000L
         const val MAX_SOUNDS = 3

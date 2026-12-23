@@ -42,6 +42,7 @@ import com.irvingguerra.litedash.FiestaLiveMapCircle
 import com.irvingguerra.litedash.core.ui.Icon
 import com.irvingguerra.litedash.core.ui.Icons
 import com.irvingguerra.litedash.core.ui.LocalColors
+import com.irvingguerra.litedash.core.ui.LocalInnerFade
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -67,7 +68,7 @@ private val BordoAmber = Color(0xFFFFB020)
 private val BordoRed = Color(0xFFFF3B30)
 // Painéis seguem o tema do LiteDash (claro/escuro): superfície e borda do
 // tema, nunca um bloco escuro fixo destoando em tema claro.
-@Composable private fun bordoPanel() = LocalColors.current.surface.copy(alpha = 0.94f)
+@Composable private fun bordoPanel() = LocalColors.current.surface.copy(alpha = 0.94f * LocalInnerFade.current)
 @Composable private fun bordoBorder() = LocalColors.current.line
 @Composable private fun bordoMuted() = LocalColors.current.textMuted
 @Composable private fun bordoText() = LocalColors.current.text

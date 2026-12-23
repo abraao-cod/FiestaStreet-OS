@@ -31,12 +31,15 @@ nada — o build não deve seguir com a integração pela metade.
 import base64
 import hashlib
 import io
+import json
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
 import zipfile
+
+from encaixes import DATA_TILES, LATE_PATCHES
 
 EXPECTED_COMMIT = "a03f3d7"
 HOME_REL = "app/src/main/java/com/irvingguerra/litedash/Home.kt"
@@ -86,8 +89,8 @@ DASHBOARD_STRINGS_EN_REL = "feature/dashboard/src/main/res/values-en/strings.xml
 # Arquivos nossos que moram dentro de modulos do LiteDash.
 MODULE_FILES = [
     ("music", MUSIC_PKG, ["PhoneSongRule.kt"]),
-    ("map", MAP_PKG, ["NeonStrip.kt", "NeonRoute.kt", "NeonMapPalette.kt", "GlassMap.kt"]),
-    ("dashboard", DASHBOARD_PKG, ["CardOverlap.kt"]),
+    ("map", MAP_PKG, ["NeonStrip.kt", "NeonRoute.kt", "NeonMapPalette.kt", "GlassMap.kt", "MapDots.kt"]),
+    ("dashboard", DASHBOARD_PKG, ["CardOverlap.kt", "TileRules.kt", "TileBar.kt", "RoadLayout.kt"]),
 ]
 MUSIC_MODE_REL = f"{MUSIC_PKG}/MusicModeControl.kt"
 
@@ -112,6 +115,8 @@ def rename_text(key: str, text: str) -> str:
             text = text.replace(old, new)
         return text
     return re.sub(r"LiteDash(?! Connect)", "FiestaStreet-OS", text)
+STAMP = ".fiesta-aplicado"
+STRING_NAME_RE = re.compile(r'<(string|plurals|string-array) name="([a-z0-9_]+)"')
 MARKER = "FiestaStreet-OS: ajuste pequeno sobre a home original"
 
 # (âncora exata no Home.kt, substituição) — cada âncora deve ocorrer 1 vez.
@@ -1433,6 +1438,27 @@ def fail(msg: str) -> "SystemExit":
     return sys.exit(1)
 
 
+def build_portuguese(repo_root: pathlib.Path, litedash: pathlib.Path) -> None:
+    """assets/lang/pt.json: o pacote do LiteDash e as nossas frases. Para o build se faltar alguma."""
+    pack = json.loads((litedash / "site" / "lang" / "pt.json").read_text(encoding="utf-8"))
+    pack["strings"].update(json.loads((repo_root / "fiesta" / "idioma" / "pt.json").read_text(encoding="utf-8")))
+    for _, key, name, _en, text, _ in DATA_TILES:
+        pack["strings"][f"tile_fiesta_data_{key}"] = name
+        pack["strings"][f"tile_fiesta_data_{key}_help"] = text
+    have = {*pack["strings"], *pack["plurals"], *pack["arrays"]}
+    missing = [
+        key for base in ("app/src/main", "feature", "core")
+        for path in sorted((litedash / base).glob("**/res/values-en/*.xml"))
+        for _, key in STRING_NAME_RE.findall(path.read_text(encoding="utf-8")) if key not in have
+    ]
+    if missing:
+        fail(f"frases sem português (fiesta/idioma/pt.json): {', '.join(missing[:20])}")
+    out = litedash / "app" / "src" / "main" / "assets" / "lang" / "pt.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(pack, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"apply-fiesta: português dentro do app ({len(pack['strings'])} frases)")
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(__doc__)
@@ -1458,6 +1484,15 @@ def main() -> int:
             )
     except Exception as exc:  # noqa: BLE001 - git pode não existir
         print(f"apply-fiesta: AVISO: não conferi o commit ({exc})", file=sys.stderr)
+
+    # As duas passadas mudam o mesmo texto: numa cópia já ligada por esta
+    # versão não há o que fazer; por outra versão, só com um clone limpo.
+    stamp = litedash / STAMP
+    here = pathlib.Path(__file__).resolve().parent
+    mine = hashlib.sha256(b"".join((here / n).read_bytes() for n in ("apply-fiesta.py", "encaixes.py"))).hexdigest()
+    already = stamp.is_file()
+    if already and stamp.read_text(encoding="utf-8").strip() != mine:
+        return fail("esta cópia do LiteDash já foi ligada por outra versão; use um clone limpo")
 
     # 1. Copia o módulo fiesta/.
     fiesta_src = repo_root / "fiesta"
@@ -1627,6 +1662,9 @@ def main() -> int:
             renamed_files += 1
     print(f"apply-fiesta: nome FiestaStreet-OS em {renamed_files} arquivos de texto")
 
+    if already:
+        print("apply-fiesta: já ligado, nada a mudar.")
+        return 0
     # 2. Liga os pontos pequenos (Home.kt + EXTRA_PATCHES).
     files = {}
     for rel in [HOME_REL] + [rel for rel, _, _ in EXTRA_PATCHES]:
@@ -1649,14 +1687,24 @@ def main() -> int:
                 f"    {anchor[:90]}..."
             )
         pending.append((rel, anchor, replacement))
-    if not pending:
-        print("apply-fiesta: já ligado, nada a mudar.")
-        return 0
     for rel, anchor, replacement in pending:
         files[rel] = files[rel].replace(anchor, replacement)
+    for rel, anchor, replacement in LATE_PATCHES:
+        if rel not in files:
+            path = litedash / rel
+            if not path.is_file():
+                return fail(f"arquivo não encontrado: {path}")
+            files[rel] = path.read_text(encoding="utf-8")
+        count = files[rel].count(anchor)
+        if count != 1:
+            return fail(f"âncora da 2ª passada encontrada {count}x (esperado 1x) em {rel}:\n    {anchor[:120]}...")
+        files[rel] = files[rel].replace(anchor, replacement)
+    # Depois de tudo: agora os textos já têm todas as frases.
     for rel, text in files.items():
         (litedash / rel).write_text(text, encoding="utf-8")
-    print(f"apply-fiesta: ligado ({len(pending)} pontos pequenos).")
+    build_portuguese(repo_root, litedash)
+    stamp.write_text(mine + "\n", encoding="utf-8")
+    print(f"apply-fiesta: ligado ({len(pending) + len(LATE_PATCHES)} pontos pequenos).")
     print("apply-fiesta: OK.")
     return 0
 

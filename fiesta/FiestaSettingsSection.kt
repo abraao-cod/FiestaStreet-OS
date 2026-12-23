@@ -142,11 +142,14 @@ private fun NeonCard(prefs: FiestaPrefs) {
     FiestaCard(Modifier.fillMaxWidth()) {
         FiestaLabel("Rota neon")
         VGap(4.dp)
-        Hint("Peça Minimapa neon (Adicionar widget → Seu carro). Transparente mostra só as ruas, para pôr por cima da Estrada; tocar no mapa também troca. A cor vale também para a linha do asfalto. A rota é a do mapa do app.")
+        Hint("Peça Minimapa neon (Adicionar widget → Seu carro). Transparente mostra só as ruas, para pôr por cima da Estrada; tocar no mapa também troca. Segurar o dedo nele abre o mapa grande, com rota e favoritos. A cor vale também para a linha do asfalto. A rota é a do mapa do app.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((value, label) in listOf(false to "Com anel", true to "Transparente")) {
                 FiestaButton(label, { FiestaCarLook.setNeonGlass(prefs, value) }, Modifier.weight(1f), primary = FiestaCarLook.neonGlass == value)
             }
+        }
+        if (FiestaCarLook.neonGlass) SettingLine("Degradê nas bordas", "Quanto de cada lado some aos poucos. 0 corta reto") {
+            Stepper(FiestaCarLook.neonFade, "%", 0..45, 5) { FiestaCarLook.setNeonFade(prefs, it) }
         }
         // As setas são do modelo com anel.
         if (!FiestaCarLook.neonGlass) VGap(8.dp)
@@ -180,7 +183,7 @@ private fun OverlapCard(prefs: FiestaPrefs) {
     FiestaCard(Modifier.fillMaxWidth()) {
         FiestaLabel("Cartões sobrepostos")
         VGap(4.dp)
-        Hint("Ligado, solte um cartão em cima do outro: ele fica na frente e ninguém sai do lugar. Ao organizar, toque no cartão e use o botão das setas para trocar quem fica na frente; tocar de novo passa para o de trás. Desligado, os outros se afastam.")
+        Hint("Ligado, solte um cartão em cima do outro: ele fica na frente e ninguém sai do lugar. Ao organizar, toque no cartão: na barra que aparece estão Trazer para frente, Enviar para trás, transparência e tamanho; tocar de novo passa para o de trás. Desligado, os outros se afastam.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((value, label) in listOf(true to "Ligado", false to "Desligado")) {
                 FiestaButton(label, {

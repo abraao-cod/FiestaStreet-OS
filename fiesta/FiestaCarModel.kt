@@ -50,21 +50,7 @@ import kotlin.math.exp
  * Posições das lanternas no quadro traseiro: carro-rocam/pacote/
  * luzes.json, quadro "06".
  */
-object BrakeLight {
-    /** Queda mínima (km/h) dentro da janela pra considerar freada. */
-    const val DROP_KMH = 3f
-    /** Janela de observação da queda (ms). */
-    const val WINDOW_MS = 1500L
-    /** Abaixo disso não acende (manobra/parado). */
-    const val MIN_SPEED_KMH = 8f
-    /** Tempo mínimo aceso depois de acender (ms), anti-piscada. */
-    const val HOLD_MS = 900L
-    /** Parado: velocidade ate aqui (km/h) acende a lanterna suave. */
-    const val STOPPED_KMH = 1f
-    /** Brilho parado (suave, continuo) x freando (forte). */
-    const val STOPPED_ALPHA = 0.30f
-    const val BRAKING_ALPHA = 1.0f
-}
+
 
 /**
  * Intensidade da lanterna de freio (0..1), suave: parado (velocidade
@@ -206,34 +192,24 @@ fun FiestaRoadLights(d: Dependencies, modifier: Modifier = Modifier) {
     }
 }
 
-/** Freando agora, pela derivada da velocidade (limiares em [BrakeLight]). */
+/** Freando agora, pela queda da velocidade ([BrakeSense]). */
 @Composable
 private fun rememberBraking(d: Dependencies): Boolean {
     val speed = d.bus.watch(Signal.SPEED)
+    val sense = remember { BrakeSense() }
     var braking by remember { mutableStateOf(false) }
-    var samples by remember { mutableStateOf<List<Pair<Long, Float>>>(emptyList()) }
     LaunchedEffect(speed) {
-        val now = System.currentTimeMillis()
-        val v = speed ?: return@LaunchedEffect
-        samples = (samples + (now to v)).filter { now - it.first <= BrakeLight.WINDOW_MS }
-        val peak = samples.maxOfOrNull { it.second } ?: v
-        if (!braking && v >= BrakeLight.MIN_SPEED_KMH && peak - v >= BrakeLight.DROP_KMH) {
-            braking = true
-        }
-    }
-    LaunchedEffect(braking) {
-        if (braking) {
-            delay(BrakeLight.HOLD_MS)
-            // Só apaga se a velocidade parou de cair rápido.
-            val now = System.currentTimeMillis()
-            val recent = samples.filter { now - it.first <= BrakeLight.WINDOW_MS }
-            val peak = recent.maxOfOrNull { it.second } ?: 0f
-            val v = speed ?: 0f
-            if (peak - v < BrakeLight.DROP_KMH / 2) braking = false
+        braking = sense.step(speed, System.currentTimeMillis())
+        // Sem leitura nova, a luz ainda precisa apagar sozinha.
+        while (braking) {
+            delay(BRAKE_CHECK_MS)
+            braking = sense.step(speed, System.currentTimeMillis())
         }
     }
     return braking
 }
+
+private const val BRAKE_CHECK_MS = 150L
 
 /**
  * Posições de farol/lanterna por quadro do giro (carro-rocam/pacote/

@@ -158,6 +158,12 @@ object FiestaAlertMonitor {
             FiestaSimulation.stop(d)
         }
         val simulating = FiestaSimulation.enabled
+        if (simulating != wasSimulating) {
+            // Senão o "Motor quente demais" da simulação seguia na tela depois dela.
+            coolant.clear()
+            headlight.clear()
+            speedAlarm.choose(SpeedZone.CITY)
+        }
         wasSimulating = simulating
         canSimulate = !simulationMustStop(realSpeed, realCoolant)
 

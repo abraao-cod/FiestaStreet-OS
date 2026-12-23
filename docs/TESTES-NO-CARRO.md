@@ -472,3 +472,23 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
    ponto morto, some depois de um segundo e meio. Se errar, tocar em Esquecer.
 7. Passageiro observando: anotar se engasga com a Estrada e o mapa. Se sim, Efeitos
    em Leve.
+
+## Teste 30 — Português, ajustes por widget, Estrada e mapinha (1.12.11)
+
+1. Abrir o app sem internet: tudo em português, também em Adicionar widget. Se algo
+   continuar em inglês ou espanhol, fotografar.
+2. Organizar a tela e tocar num widget: a barra aparece do lado oposto. Trazer para
+   frente, Enviar para trás, transparência e tamanho valem na hora. Fechar e reabrir.
+3. Diminuir Música, Relógio, Velocímetro e Mapinha até o mínimo: nada cortado; o
+   Velocímetro vira só o número.
+4. Tocar na Estrada: abre em tela cheia com os cartões. Tocar em Organizar, mover,
+   adicionar, remover, mudar a transparência, Pronto. Fechar e abrir: continua igual.
+   A tela inicial não pode mudar junto. Um toque no vazio fecha.
+5. Na Estrada, tocar na Música e no mapa grande e fechar: volta para a Estrada.
+6. Segurar o mapinha: abre o mapa grande nas cores dele. Salvar um favorito (estrela no
+   lugar), tocar na bolinha, criar a rota e tocar em Ir. Segurar num ponto do mapa também.
+7. Ajustes → Fiesta → Rota neon → Transparente: mudar o degradê e conferir as bordas.
+8. Simulação: a luz de freio apaga uns 2 segundos depois de cada freada. Parar no pico
+   da temperatura: o cartão vermelho some na hora.
+9. Ligar a central fria e esperar um alerta (ou Testar): a voz sai em até 15 segundos.
+10. Passageiro observando: Estrada com mapinha e música, anotar se engasga.

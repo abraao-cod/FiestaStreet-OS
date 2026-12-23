@@ -3,6 +3,7 @@ package com.fiestastreetos.fiesta
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
@@ -21,13 +22,25 @@ class JarvisVoiceEngine(context: Context) {
     private var ready = false
     private var onSpeakingChanged: ((Boolean) -> Unit)? = null
     private var tone: ToneGenerator? = null
+    private var failed = false
+    private var startedAt = 0L
+    private val app = context.applicationContext
     private val audio = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val focus = AudioManager.OnAudioFocusChangeListener { }
 
     init {
+        start()
+    }
+
+    /** Liga a voz do Android. Na central recém-ligada ela pode falhar: [speak] tenta de novo. */
+    private fun start() {
+        failed = false
+        ready = false
+        startedAt = SystemClock.elapsedRealtime()
         runCatching {
-            tts = TextToSpeech(context.applicationContext) { status ->
+            tts = TextToSpeech(app) { status ->
                 ready = status == TextToSpeech.SUCCESS
+                failed = !ready
                 if (ready) {
                     runCatching {
                         val locale = Locale.forLanguageTag(JarvisVoice.LANGUAGE_TAG)
@@ -67,6 +80,10 @@ class JarvisVoiceEngine(context: Context) {
 
     /** Fala um texto em pt-BR, baixando a música. False se a voz não estava pronta. */
     fun speak(text: String): Boolean = runCatching {
+        if (!ready && (failed || tts == null) && SystemClock.elapsedRealtime() - startedAt >= RETRY_MS) {
+            runCatching { tts?.shutdown() }
+            start()
+        }
         val engine = tts
         if (!ready || engine == null) return@runCatching false
         duck()
@@ -110,5 +127,9 @@ class JarvisVoiceEngine(context: Context) {
         runCatching { tone?.release() }
         tts = null
         tone = null
+    }
+
+    private companion object {
+        const val RETRY_MS = 15_000L
     }
 }

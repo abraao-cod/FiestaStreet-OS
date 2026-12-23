@@ -243,7 +243,7 @@ fun FiestaGaugesTile(d: Dependencies) {
     rememberObd(d)
     val colors = LocalColors.current
     val specs = listOf(
-        LibGaugeSpec("Arrefecimento", Signal.COOLANT, 0f, 130f, 105f / 130f, LibBlue) { "${it.roundToInt()}°C" },
+        LibGaugeSpec("Arrefecimento", Signal.COOLANT, 0f, 130f, FiestaConfig.COOLANT_WARN_C / 130f, LibBlue) { "${it.roundToInt()}°C" },
         LibGaugeSpec("Voltagem", Signal.VOLTAGE, 9f, 16f, 0.92f, LibGreen) {
             String.format(Locale("pt", "BR"), "%.1f V", it)
         },
@@ -435,22 +435,12 @@ fun FiestaMotionGlowTile(d: Dependencies) {
             listener = object : SensorEventListener {
                 private val rotMatrix = FloatArray(9)
                 private val orientation = FloatArray(3)
-                private var lastHeading: Float? = null
-                private var lastAt = 0L
+                private val turn = TurnSense()
                 override fun onSensorChanged(event: SensorEvent) {
                     SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
                     SensorManager.getOrientation(rotMatrix, orientation)
-                    val heading = Math.toDegrees(orientation[0].toDouble()).toFloat()
-                    val now = System.currentTimeMillis()
-                    val last = lastHeading
-                    if (last != null && now - lastAt in 100..2000) {
-                        var delta = heading - last
-                        if (delta > 180f) delta -= 360f
-                        if (delta < -180f) delta += 360f
-                        yawRate = delta / ((now - lastAt) / 1000f)
-                    }
-                    lastHeading = heading
-                    lastAt = now
+                    turn.step(Math.toDegrees(orientation[0].toDouble()).toFloat(), System.currentTimeMillis())
+                    yawRate = turn.rate
                 }
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
             }
