@@ -71,6 +71,19 @@ class FiestaPrefs(context: Context) {
 
     fun clearManualFuel() = prefs.edit().remove("fuel_manual").remove("fuel_manual_used").apply()
 
+    /** Placa do carro, só neste aparelho. */
+    var carPlate: String
+        get() = prefs.getString("car_plate", null) ?: ""
+        set(value) = prefs.edit().putString("car_plate", value).apply()
+
+    var roadCamera: RoadCamera
+        get() = RoadCamera.entries.firstOrNull { it.name == prefs.getString("road_camera", null) } ?: RoadCamera.HIGH
+        set(value) = prefs.edit().putString("road_camera", value.name).apply()
+
+    var roadLandscape: RoadLandscape
+        get() = RoadLandscape.entries.firstOrNull { it.name == prefs.getString("road_landscape", null) } ?: RoadLandscape.NIGHT
+        set(value) = prefs.edit().putString("road_landscape", value.name).apply()
+
     /** Quando avisar do farol apagado (padrão: só à noite). */
     var headlightWarning: HeadlightWarning
         get() = HeadlightWarning.entries.firstOrNull { it.name == prefs.getString("headlight_warning", null) }

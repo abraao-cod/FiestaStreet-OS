@@ -38,6 +38,7 @@ on:
       - "fiesta/**"
       - "scripts/**"
       - "carro-rocam/**"
+      - "fiesta-cena/**"
       - "fiesta-version.txt"
       - ".github/workflows/build-apk.yml"
       - "README.md"

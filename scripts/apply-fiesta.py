@@ -114,10 +114,8 @@ PATCHES = [
 #    tinha lido o disco. A lista de modelos baixados le os instalados
 #    do disco, entao com o pacote la antes do escaneamento ele entra e
 #    e selecionavel igual aos do catalogo remoto.
-# 2. Road.kt: sobre o quadro traseiro do Rocam na vista da via (que ja
-#    movimenta a estrada com a velocidade), a camada de luzes
-#    FiestaRoadLights (freio pela derivada de velocidade, farol pelo
-#    sinal ILL). So quando o modelo escolhido e o Rocam.
+# 2. Road.kt: com o Rocam escolhido, a via usa a cena propria em
+#    camera alta (FiestaRoadScene), com farol e freio reais.
 EXTRA_PATCHES = [
     (
         APP_REL,
@@ -138,27 +136,79 @@ EXTRA_PATCHES = [
         "import com.irvingguerra.litedash.feature.obd.ObdState",
         "import com.irvingguerra.litedash.feature.obd.ObdState\n"
         "import com.fiestastreetos.fiesta.FiestaCarPackage\n"
+        "import com.fiestastreetos.fiesta.FiestaCarLook\n"
         "import com.fiestastreetos.fiesta.FiestaRoadGroundLights\n"
-        "import com.fiestastreetos.fiesta.FiestaRoadLights",
+        "import com.fiestastreetos.fiesta.FiestaRoadLightIcon\n"
+        "import com.fiestastreetos.fiesta.FiestaRoadLights\n"
+        "import com.fiestastreetos.fiesta.FiestaRoadScene\n"
+        "import com.irvingguerra.litedash.core.ui.DarkColors",
+    ),
+    # 2b. Road.kt: com o Rocam, a via vira a cena em camera alta
+    #     (FiestaRoadScene): pista, mato, carro e luzes. Os outros carros
+    #     ficam como no original. A cena e sempre noturna, entao os textos
+    #     por cima usam as cores escuras mesmo no tema claro.
+    (
+        ROAD_REL,
+        "@Composable\nfun RoadView(\n",
+        """@Composable
+fun RoadView(
+    d: Dependencies,
+    pkg: CarPackage?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onReady: (() -> Unit)? = null,
+    look: RoadLook = RoadLook(),
+    onTires: (() -> Unit)? = null,
+    demoKmh: Float? = null,
+) {
+    // FiestaStreet-OS: textos claros sobre a cena noturna do Rocam.
+    val colors = if (pkg?.id == FiestaCarPackage.CAR_ID) DarkColors else LocalColors.current
+    CompositionLocalProvider(LocalColors provides colors) {
+        BaseRoadView(d, pkg, onClick, modifier, onReady, look, onTires, demoKmh)
+    }
+}
+
+@Composable
+private fun BaseRoadView(
+""",
     ),
     (
         ROAD_REL,
-        "                CarStill(d.cars, pkg, d.prefs.carPaint, Modifier.fillMaxSize(), turn = REAR_TURN, onReady = onReady, reflection = false)",
-        "                // FiestaStreet-OS: luz no asfalto, por baixo do carro.\n"
-        "                FiestaRoadGroundLights(d)\n"
-        "                CarStill(d.cars, pkg, d.prefs.carPaint, Modifier.fillMaxSize(), turn = REAR_TURN, onReady = onReady, reflection = false)\n"
-        "                // FiestaStreet-OS: lanternas e luz de freio sobre a traseira do Rocam.\n"
-        "                FiestaRoadLights(d)",
+        "        Spacer(\n            Modifier\n                .fillMaxSize()\n                .graphicsLayer { compositingStrategy",
+        "        // FiestaStreet-OS: cena propria do Rocam em camera alta.\n"
+        "        val rocam = pkg?.id == FiestaCarPackage.CAR_ID\n"
+        "        if (rocam) FiestaRoadScene(d, { phase }, { effect }, { rush }, { speed }, onReady) else Spacer(\n"
+        "            Modifier\n                .fillMaxSize()\n                .graphicsLayer { compositingStrategy",
     ),
-    # 2b. Road.kt: Rocam um pouco menor na vista da via (0,50 da
-    #     altura em vez de 0,55), pra vista ficar mais alta/aerea e o
-    #     feixe do farol respirar na pista a frente (referencia do
-    #     Abraao, 22/12/2026). Outros modelos ficam como o original.
     (
         ROAD_REL,
         "        val box = height * 0.55f",
-        "        // FiestaStreet-OS: Rocam menor = vista mais alta, feixe longo.\n"
-        "        val box = height * if (pkg?.id == FiestaCarPackage.CAR_ID) 0.50f else 0.55f",
+        "        // FiestaStreet-OS: na cena, a caixa so posiciona as pastilhas dos pneus.\n"
+        "        val box = height * if (rocam) FiestaCarLook.camera.pillBox else 0.50f",
+    ),
+    (
+        ROAD_REL,
+        "            .offset(y = -height * 0.03f)",
+        "            .offset(y = -height * if (rocam) FiestaCarLook.camera.pillLift else 0.03f)",
+    ),
+    (
+        ROAD_REL,
+        "                CarStill(d.cars, pkg, d.prefs.carPaint,",
+        "                // FiestaStreet-OS: nos outros carros, luz no asfalto por baixo e lanternas por cima.\n"
+        "                if (!rocam) FiestaRoadGroundLights(d)\n"
+        "                if (!rocam) CarStill(d.cars, pkg, d.prefs.carPaint,",
+    ),
+    (
+        ROAD_REL,
+        "turn = REAR_TURN, onReady = onReady, reflection = false)\n",
+        "turn = REAR_TURN, onReady = onReady, reflection = false)\n"
+        "                if (!rocam) FiestaRoadLights(d)\n",
+    ),
+    (
+        ROAD_REL,
+        "                Label(speedUnit(miles), Typography.small, c.textMuted, maxLines = 1)",
+        "                Label(speedUnit(miles), Typography.small, c.textMuted, maxLines = 1)\n"
+        "                if (rocam) FiestaRoadLightIcon(d)",
     ),
     # 3b. Icons.kt: ícone do farol baixo na mesma grade de 24 e traço
     #     de 2 dos ícones nativos (correção 22/12/2026: o desenho à
@@ -250,7 +300,7 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         """            { m ->
                 CarTurntable(
                     d.cars, p, d.prefs.carPaint, m, d.prefs.carAngle, { d.prefs.carAngle = it }, onReady, wheels, spin,
-                    lights = { frame -> FiestaCarLights(d, frame) },
+                    lights = { frame -> FiestaCarLights(d, frame, p.id) },
                 )
             }""",
     ),
@@ -266,7 +316,7 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         """                CarTurntable(cars, pkg, prefs.carPaint, Modifier.fillMaxWidth().fillMaxHeight(0.72f), prefs.carAngle, { prefs.carAngle = it })""",
         """                CarTurntable(
                     cars, pkg, prefs.carPaint, Modifier.fillMaxWidth().fillMaxHeight(0.72f), prefs.carAngle, { prefs.carAngle = it },
-                    lights = { frame -> FiestaCarLights(d, frame) },
+                    lights = { frame -> FiestaCarLights(d, frame, pkg.id) },
                 )""",
     ),
     # 9. Pecas nativas do Fiesta (correcao de rumo 19/12/2026: nada de
@@ -946,6 +996,42 @@ def main() -> int:
     else:
         print("apply-fiesta: AVISO: carro-rocam/pacote.b64 não encontrado; "
               "APK sai sem o pacote do carro.", file=sys.stderr)
+
+    # 1b2. Cena da via do Rocam (pista, luzes e carro em camera alta).
+    scene_src = repo_root / "fiesta-cena"
+    scene_dst = litedash / "app" / "src" / "main" / "assets" / "fiesta-cena"
+    scene = sorted(scene_src.rglob("*.webp"))
+    if scene_dst.exists():
+        shutil.rmtree(scene_dst)
+    scene_dst.mkdir(parents=True)
+    if len(scene) == 92:
+        for img in scene:
+            target = scene_dst / img.relative_to(scene_src)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(img, target)
+    else:
+        # Binario nao sobe pelo conector do GitHub: as imagens viajam
+        # em fiesta-cena.b64 (zip em base64), como o pacote do Rocam.
+        b64_path = repo_root / "fiesta-cena.b64"
+        if not b64_path.is_file():
+            return fail(f"fiesta-cena/ incompleta: {len(scene)} de 92 imagens e sem fiesta-cena.b64")
+        raw = base64.b64decode(b64_path.read_text(encoding="utf-8"))
+        count = 0
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            for name in zf.namelist():
+                if not name.endswith(".webp"):
+                    continue
+                rel = name[len("fiesta-cena/"):] if name.startswith("fiesta-cena/") else name
+                target = (scene_dst / rel).resolve()
+                if not str(target).startswith(str(scene_dst.resolve())):
+                    return fail(f"caminho inseguro no fiesta-cena.b64: {name}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(zf.read(name))
+                count += 1
+        if count != 92:
+            return fail(f"fiesta-cena.b64 incompleto: {count} de 92 imagens")
+        scene = list(range(count))
+    print(f"apply-fiesta: cena da via copiada ({len(scene)} imagens)")
 
     # 1c. Atualizador: apontar pro repo do Abraão (senão o app se
     # atualizaria pro LiteDash puro e perderia os ajustes) e versionar

@@ -41,6 +41,7 @@ fun FiestaOverlay(d: Dependencies, panelOpen: Boolean) {
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
+        FiestaCarLook.load(context)
         FiestaAlertMonitor.start(context, d)
         withContext(Dispatchers.IO) { FiestaCarPackage.installIfNeeded(context) }
         if (d.prefs.carModel == null) d.prefs.carModel = FiestaCarPackage.CAR_ID

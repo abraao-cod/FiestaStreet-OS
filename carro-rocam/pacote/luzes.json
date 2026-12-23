@@ -1,18 +1,18 @@
 {
- "nota": "Posições normalizadas (x,y em 0..1 sobre o quadro 1140x600) de farol e lanterna por quadro, medidas nos renders e deslocadas junto com o alinhamento pelo chão (base dos pneus em y=472). O código mapeia pra caixa real do quadro.",
+ "nota": "Posições normalizadas (0..1 no quadro 1140x600) calculadas pela câmera do render.",
  "quadros": {
   "00": {
    "angulo": "perfil, frente p/ direita",
    "farois": [
     [
-     0.839,
-     0.487
+     0.8528,
+     0.5075
     ]
    ],
    "lanternas": [
     [
-     0.145,
-     0.437
+     0.1096,
+     0.4546
     ]
    ]
   },
@@ -20,31 +20,26 @@
    "angulo": "3/4 frente direita",
    "farois": [
     [
-     0.64,
-     0.465
+     0.6871,
+     0.5035
     ],
     [
-     0.817,
-     0.463
+     0.8402,
+     0.4635
     ]
    ],
-   "lanternas": [
-    [
-     0.168,
-     0.41
-    ]
-   ]
+   "lanternas": []
   },
   "02": {
    "angulo": "frente",
    "farois": [
     [
-     0.36,
-     0.531
+     0.3684,
+     0.5208
     ],
     [
-     0.64,
-     0.531
+     0.6316,
+     0.5208
     ]
    ],
    "lanternas": []
@@ -53,52 +48,42 @@
    "angulo": "3/4 frente esquerda (repouso)",
    "farois": [
     [
-     0.354,
-     0.472
+     0.1598,
+     0.4635
     ],
     [
-     0.18,
-     0.473
+     0.3129,
+     0.5035
     ]
    ],
-   "lanternas": [
-    [
-     0.829,
-     0.413
-    ]
-   ]
+   "lanternas": []
   },
   "04": {
    "angulo": "perfil, frente p/ esquerda",
    "farois": [
     [
-     0.161,
-     0.5
+     0.1472,
+     0.5075
     ]
    ],
    "lanternas": [
     [
-     0.847,
-     0.44
+     0.8903,
+     0.4546
     ]
    ]
   },
   "05": {
    "angulo": "3/4 trás direita",
-   "farois": [
-    [
-     0.173,
-     0.445
-    ]
-   ],
+   "farois": [],
    "lanternas": [
     [
-     0.595,
-     0.388
+     0.7104,
+     0.4598
     ],
     [
-     0.821,
-     0.362
+     0.8771,
+     0.4206
     ]
    ]
   },
@@ -107,31 +92,26 @@
    "farois": [],
    "lanternas": [
     [
-     0.361,
-     0.506
+     0.3532,
+     0.4806
     ],
     [
-     0.636,
-     0.506
+     0.6468,
+     0.4806
     ]
    ]
   },
   "07": {
    "angulo": "3/4 trás esquerda",
-   "farois": [
-    [
-     0.83,
-     0.442
-    ]
-   ],
+   "farois": [],
    "lanternas": [
     [
-     0.34,
-     0.405
+     0.1229,
+     0.4206
     ],
     [
-     0.168,
-     0.398
+     0.2897,
+     0.4598
     ]
    ]
   }

@@ -3,10 +3,10 @@
   "nombre": "Fiesta Rocam Sedan",
   "marca": "Ford",
   "anio": 2014,
-  "autor": "FiestaStreet-OS (renders gerados das fotos do dono)",
+  "autor": "FiestaStreet-OS (render 3D próprio)",
   "licencia": "Uso pessoal",
-  "fuente": "fotos do carro + geração de imagem",
-  "gris": 0.55,
+  "fuente": "modelo 3D nas medidas do carro, detalhes conferidos em fotos",
+  "gris": 0.612,
   "giro": 8,
   "piso": {
     "giro/00": [

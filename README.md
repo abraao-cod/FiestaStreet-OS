@@ -101,8 +101,21 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (22/12/2026 — 1.11.23)
+## Status (23/12/2026 — 1.12.0)
 
+- Rocam refeito em 3D nas medidas reais do sedan 2013/14
+  (`carro-rocam/scripts/cena/`): 8 ângulos do giro e a vista da estrada.
+- Estrada do Rocam (`fiesta/FiestaRoadScene.kt`) com três câmeras (Alta,
+  Perseguição e Lateral, esta com as rodas girando), farol, lanternas e freio em camadas ligadas aos sinais reais
+  e reflexo dos postes correndo pela pintura. Riscos de vento do LiteDash,
+  mato, balizadores e postes passam na velocidade real.
+- Quatro paisagens em Ajustes → Fiesta: Noite, Neutra, Pôr do sol e Cidade
+  neon (`fiesta/FiestaRoadScenery.kt`), todas feitas em código próprio.
+- Balanço da carroceria pela velocidade real (`fiesta/CarSway.kt`,
+  testes em `tests/CarSwayTest.kt`). Outros carros usam a via
+  original, com as luzes por cima.
+- Placa padrão Mercosul editável em Ajustes → Fiesta. Fica só no aparelho:
+  não colocar placa real no código nem nas imagens (repositório público).
 - Farol e freio acendem em qualquer modelo escolhido, mantendo o Rocam
   como nosso carro; posições medidas no Rocam, aproximadas nos demais.
 - Os alertas vivem com o processo do app, não com a tela inicial.

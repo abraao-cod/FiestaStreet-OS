@@ -304,3 +304,32 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 7. Anotar no Diagnóstico se o carro responde **MAF** e **5E**: sem os dois,
    consumo médio e autonomia ficam em "—".
 8. Peça Medidores do motor baixa (tela Fiesta): um desenho só.
+
+## Teste 18 — Rocam 3D, câmeras e placa (1.11.24)
+
+1. Com o Rocam escolhido, a peça Estrada mostra o carro visto de cima, a
+   pista e o mato. Abrir em grande e em peça pequena: nada cortado no carro.
+2. Farol real ligado e desligado: o feixe e as lanternas acompanham.
+3. Frear: lanternas e chão vermelho mais fortes.
+4. Andando: faixas correm com a velocidade, sem engasgar. Anotar travadas.
+5. Trocar a cor em Ajustes → Seu carro: muda só a pintura.
+6. Outro modelo de carro: volta a via original.
+7. Ajustes → Fiesta → Placa do carro: digitar a placa; ela aparece no carro
+   da estrada e nos ângulos de frente e de trás. Fechar e reabrir o app.
+8. Câmera da estrada: trocar entre Alta, Perseguição e Lateral. Na Lateral,
+   as rodas ficam borradas andando e nítidas paradas.
+9. Andando: riscos de vento, mato, balizadores e postes passam na velocidade
+   do carro, e o reflexo do poste corre pela lataria. Parado, tudo para.
+   Anotar qualquer travada.
+
+## Teste 19 — Paisagens e balanço (1.12.0)
+
+1. Ajustes → Fiesta → Paisagem da estrada: trocar entre Noite, Neutra, Pôr do
+   sol e Cidade neon. Repetir nas três câmeras. Fechar e reabrir o app: a
+   escolha continua.
+2. Andando em cada uma: nada pisca nem some de repente. Anotar em qual
+   paisagem engasga (a Cidade neon é a mais pesada).
+3. Pôr do sol: velocidade e dados da viagem continuam legíveis.
+4. Frear: a frente do carro mergulha. Acelerar: a traseira abaixa. Parado: o
+   carro não mexe.
+5. À noite, conferir se o Pôr do sol e a Cidade neon incomodam a vista.

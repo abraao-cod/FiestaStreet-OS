@@ -41,8 +41,8 @@ import kotlin.math.exp
  * - luz de freio acendendo nas lanternas quando a velocidade cai
  *   rápido (derivada de Signal.SPEED, como o CarWebGuru; não há PID
  *   OBD padrão de pedal);
- * - farol clareando a estrada à frente (por baixo do carro) enquanto o farol real estiver
- *   aceso, pelo detector do próprio LiteDash ([rememberLightsNight]:
+ * - farol clareando a estrada à frente (por baixo do carro)
+ *   enquanto o farol real estiver aceso, pelo detector do próprio LiteDash ([rememberLightsNight]:
  *   sinal ILL aprendido em Ajustes → Aparência → "Quando é noite?" →
  *   Luces del auto, ou o ILL de fábrica das centrais NWD). Farol real
  *   apagado (ou ainda não aprendido) = sem feixe.
@@ -74,7 +74,7 @@ object BrakeLight {
  * velocidade zero e o criterio. Sem leitura de velocidade, 0.
  */
 @Composable
-private fun rememberBrakeGlow(d: Dependencies): Float {
+internal fun rememberBrakeGlow(d: Dependencies): Float {
     val speed = d.bus.watch(Signal.SPEED)
     val braking = rememberBraking(d)
     val target = when {
@@ -264,27 +264,69 @@ private val FRAME_TAILLIGHTS: List<List<Pair<Float, Float>>> = listOf(
     listOf(0.340f to 0.405f, 0.168f to 0.398f),
 )
 
+/** As mesmas posições nos renders 3D do Rocam (1.11.24), calculadas pela câmera. */
+private val ROCAM_HEADLIGHTS: List<List<Pair<Float, Float>>> = listOf(
+    listOf(0.8528f to 0.5075f),
+    listOf(0.6871f to 0.5035f, 0.8402f to 0.4635f),
+    listOf(0.3684f to 0.5208f, 0.6316f to 0.5208f),
+    listOf(0.1598f to 0.4635f, 0.3129f to 0.5035f),
+    listOf(0.1472f to 0.5075f),
+    emptyList(),
+    emptyList(),
+    emptyList(),
+)
+private val ROCAM_TAILLIGHTS: List<List<Pair<Float, Float>>> = listOf(
+    listOf(0.1096f to 0.4546f),
+    emptyList(),
+    emptyList(),
+    emptyList(),
+    listOf(0.8903f to 0.4546f),
+    listOf(0.7104f to 0.4598f, 0.8771f to 0.4206f),
+    listOf(0.3532f to 0.4806f, 0.6468f to 0.4806f),
+    listOf(0.1229f to 0.4206f, 0.2897f to 0.4598f),
+)
+
+/** Cantos da placa em cada quadro (dianteira ou traseira); vazio nos perfis. */
+private val ROCAM_PLATES: List<List<Pair<Float, Float>>> = listOf(
+    emptyList(),
+    listOf(0.7892f to 0.5512f, 0.8397f to 0.5358f, 0.8392f to 0.5835f, 0.7887f to 0.6002f),
+    listOf(0.4548f to 0.5908f, 0.5452f to 0.5908f, 0.5451f to 0.6424f, 0.4549f to 0.6424f),
+    listOf(0.1603f to 0.5358f, 0.2109f to 0.5512f, 0.2113f to 0.6002f, 0.1608f to 0.5835f),
+    emptyList(),
+    listOf(0.7756f to 0.4233f, 0.8264f to 0.4119f, 0.8260f to 0.4597f, 0.7752f to 0.4724f),
+    listOf(0.4550f to 0.4577f, 0.5450f to 0.4577f, 0.5449f to 0.5093f, 0.4551f to 0.5093f),
+    listOf(0.1736f to 0.4119f, 0.2244f to 0.4233f, 0.2248f to 0.4724f, 0.1740f to 0.4597f),
+)
+
 /**
- * Luzes do Rocam em qualquer ângulo do giro (home/Ajustes, CarTurntable):
- * farol aceso pelo ILL e lanterna de freio pela derivada de velocidade,
- * nas posições do quadro [frame] (0..7). Só chamar para o pacote do Rocam.
+ * Luzes em qualquer ângulo do giro (home/Ajustes, CarTurntable): farol
+ * aceso pelo ILL e lanterna de freio pela derivada de velocidade, nas
+ * posições do quadro [frame] (0..7). No Rocam ([carId]) usa as posições
+ * do render e mostra a placa de Ajustes → Fiesta; nos demais modelos as
+ * posições são aproximadas.
  */
 @Composable
-fun FiestaCarLights(d: Dependencies, frame: Int, modifier: Modifier = Modifier) {
+fun FiestaCarLights(d: Dependencies, frame: Int, carId: String, modifier: Modifier = Modifier) {
     val headlights = rememberLightsNight(d.prefs) == true
     val brakeGlow = rememberBrakeGlow(d)
-    if (!headlights && brakeGlow <= 0.01f) return
+    val rocam = carId == FiestaCarPackage.CAR_ID
+    val plate = if (rocam) FiestaCarLook.plate else ""
+    if (!headlights && brakeGlow <= 0.01f && plate.isEmpty()) return
     val f = ((frame % 8) + 8) % 8
     Canvas(modifier.fillMaxSize()) {
-        val frame = frameRect()
+        val box = frameRect()
+        val (origin, area) = box
+        if (plate.isNotEmpty()) {
+            drawPlate(plate, ROCAM_PLATES[f].map { (x, y) -> Offset(origin.x + area.width * x, origin.y + area.height * y) }, 0.93f)
+        }
         if (headlights) {
-            for ((x, y) in FRAME_HEADLIGHTS[f]) {
-                glowAt(frame, x, y, Color(0xFFFFE9A8), 0.85f, 0.055f)
+            for ((x, y) in (if (rocam) ROCAM_HEADLIGHTS else FRAME_HEADLIGHTS)[f]) {
+                glowAt(box, x, y, Color(0xFFFFE9A8), 0.85f, 0.055f)
             }
         }
         if (brakeGlow > 0.01f) {
-            for ((x, y) in FRAME_TAILLIGHTS[f]) {
-                glowAt(frame, x, y, Color(0xFFFF2A1A), brakeGlow, 0.055f)
+            for ((x, y) in (if (rocam) ROCAM_TAILLIGHTS else FRAME_TAILLIGHTS)[f]) {
+                glowAt(box, x, y, Color(0xFFFF2A1A), brakeGlow, 0.055f)
             }
         }
     }
