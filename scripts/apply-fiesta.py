@@ -145,10 +145,10 @@ EXTRA_PATCHES = [
         ROAD_REL,
         "                CarStill(d.cars, pkg, d.prefs.carPaint, Modifier.fillMaxSize(), turn = REAR_TURN, onReady = onReady, reflection = false)",
         "                // FiestaStreet-OS: luz no asfalto, por baixo do carro.\n"
-        "                if (pkg.id == FiestaCarPackage.CAR_ID) FiestaRoadGroundLights(d)\n"
+        "                FiestaRoadGroundLights(d)\n"
         "                CarStill(d.cars, pkg, d.prefs.carPaint, Modifier.fillMaxSize(), turn = REAR_TURN, onReady = onReady, reflection = false)\n"
         "                // FiestaStreet-OS: lanternas e luz de freio sobre a traseira do Rocam.\n"
-        "                if (pkg.id == FiestaCarPackage.CAR_ID) FiestaRoadLights(d)",
+        "                FiestaRoadLights(d)",
     ),
     # 2b. Road.kt: Rocam um pouco menor na vista da via (0,50 da
     #     altura em vez de 0,55), pra vista ficar mais alta/aerea e o
@@ -234,7 +234,9 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         """        CarLayersImage(repo, p, frames[frame], paint, widthPx, Modifier, onReady, onShown = { shown = frames.indexOf(it) })
         lights?.invoke(shown)""",
     ),
-    # 8. HomeCar.kt + CarSettings.kt: luzes do Rocam em todos os ângulos.
+    # 8. HomeCar.kt + CarSettings.kt: luzes em todos os ângulos e modelos
+    #    (decisão do Abraão 22/12/2026; posições medidas no Rocam, aproximadas
+    #    nos demais pacotes).
     (
         HOME_CAR_REL,
         "import com.irvingguerra.litedash.feature.dashboard.TileTypes",
@@ -248,7 +250,7 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         """            { m ->
                 CarTurntable(
                     d.cars, p, d.prefs.carPaint, m, d.prefs.carAngle, { d.prefs.carAngle = it }, onReady, wheels, spin,
-                    lights = if (p.id == FiestaCarPackage.CAR_ID) ({ frame -> FiestaCarLights(d, frame) }) else null,
+                    lights = { frame -> FiestaCarLights(d, frame) },
                 )
             }""",
     ),
@@ -264,7 +266,7 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         """                CarTurntable(cars, pkg, prefs.carPaint, Modifier.fillMaxWidth().fillMaxHeight(0.72f), prefs.carAngle, { prefs.carAngle = it })""",
         """                CarTurntable(
                     cars, pkg, prefs.carPaint, Modifier.fillMaxWidth().fillMaxHeight(0.72f), prefs.carAngle, { prefs.carAngle = it },
-                    lights = if (pkg.id == FiestaCarPackage.CAR_ID) ({ frame -> FiestaCarLights(d, frame) }) else null,
+                    lights = { frame -> FiestaCarLights(d, frame) },
                 )""",
     ),
     # 9. Pecas nativas do Fiesta (correcao de rumo 19/12/2026: nada de

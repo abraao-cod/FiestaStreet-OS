@@ -101,8 +101,10 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (22/12/2026 — 1.11.22)
+## Status (22/12/2026 — 1.11.23)
 
+- Farol e freio acendem em qualquer modelo escolhido, mantendo o Rocam
+  como nosso carro; posições medidas no Rocam, aproximadas nos demais.
 - Os alertas vivem com o processo do app, não com a tela inicial.
 - **Ajustes → Fiesta** reúne voz, aviso do farol (desligado, só à noite
   ou sempre), nível manual de combustível e troca de óleo.
