@@ -443,3 +443,15 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 5. Escolher outro carro em Ajustes → Seu carro: ele aparece girando; conferir se as
    luzes caem no lugar. Sem internet na primeira vez, aparece sem luzes.
 6. Conferir a tela sem o adaptador: carro, "Conecte o adaptador" e sensores com "—".
+
+## Teste 28 — Minimapa transparente (1.12.9)
+
+1. Tocar no Minimapa neon: troca entre Com anel e Transparente. Fechar e reabrir o
+   app: continua como ficou. Em Ajustes → Fiesta → Rota neon, a mesma escolha.
+2. Colocar o transparente por cima da Estrada: a cena aparece entre as ruas, sem
+   retângulo nem corte nas bordas. Repetir nas quatro paisagens e num tema claro.
+3. Com rota no mapa do app: linha fina na cor escolhida, começando na seta, e a
+   distância embaixo. Sem rota: só as ruas e a seta.
+4. Girar em curvas: o mapa gira e a seta aponta para a frente.
+5. Passageiro observando: anotar se engasga com a Estrada atrás.
+6. Organizar a tela: arrastar e mudar o tamanho funciona como nos outros cartões.

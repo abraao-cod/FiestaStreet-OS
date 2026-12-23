@@ -9,7 +9,12 @@ import androidx.compose.runtime.Immutable
 
 /** FiestaStreet-OS: a rota do minimapa em neon, como linha ou só com setas. */
 @Immutable
-data class NeonRoute(val color: Int, val arrows: Boolean)
+data class NeonRoute(
+    val color: Int,
+    val arrows: Boolean,
+    /** O mapa transparente: linha fina, sem pulsos, e a seta no círculo. */
+    val glass: Boolean = false,
+)
 
 /** A câmera do minimapa neon. A da guia do LiteDash mostra uns 50 m, perto demais para um minimapa. */
 internal object NeonCamera {
@@ -18,10 +23,13 @@ internal object NeonCamera {
     private const val FAST_KMH = 100f
     private const val GRAIN = 0.05f
 
+    /** Sem fundo nem anel cabe mais mapa: vê mais longe. */
+    private const val GLASS_OUT = 0.6f
+
     /** O zoom a [kmh]: umas quadras à frente na cidade, mais longe na estrada. Em passos, para não tremer. */
-    fun zoom(kmh: Float?): Float {
+    fun zoom(kmh: Float?, glass: Boolean = false): Float {
         val fast = ((kmh ?: 0f) / FAST_KMH).coerceIn(0f, 1f)
-        return Math.round((STOPPED + (FAST - STOPPED) * fast) / GRAIN) * GRAIN
+        return Math.round((STOPPED + (FAST - STOPPED) * fast - if (glass) GLASS_OUT else 0f) / GRAIN) * GRAIN
     }
 }
 
@@ -57,7 +65,11 @@ internal class NeonPainter {
         var first = true
         while (from + 3 < size) {
             from = strip.load(points, size, from, 1.6f * w)
-            if (strip.count >= 2) if (look.arrows) arrows(canvas, w, look.color, flow) else line(canvas, w, look.color, flow, first)
+            if (strip.count >= 2) when {
+                look.glass -> thin(canvas, w, look.color)
+                look.arrows -> arrows(canvas, w, look.color, flow)
+                else -> line(canvas, w, look.color, flow, first)
+            }
             first = false
         }
     }
@@ -80,6 +92,13 @@ internal class NeonPainter {
             }
             at += gap
         }
+    }
+
+    /** A linha fina do mapa transparente: brilho curto, cor e um fio claro. */
+    private fun thin(canvas: Canvas, w: Float, color: Int) {
+        val end = strip.length
+        for (i in THIN.indices) band(canvas, 0f, end, THIN[i] * w, color, THIN_ALPHA[i], false)
+        band(canvas, 0f, end, 0.65f * w, WHITE, 0.75f, false)
     }
 
     private fun arrows(canvas: Canvas, w: Float, color: Int, flow: Float) {
@@ -142,6 +161,8 @@ internal class NeonPainter {
         /** Larguras do brilho, de fora para dentro, e quanto cada uma soma. */
         val GLOW = floatArrayOf(46f, 38f, 31f, 25f, 20f, 16f, 13f, 10.5f)
         val GLOW_ALPHA = floatArrayOf(0.022f, 0.026f, 0.032f, 0.04f, 0.052f, 0.07f, 0.09f, 0.13f)
+        val THIN = floatArrayOf(7f, 4.8f, 3.2f, 1.9f)
+        val THIN_ALPHA = floatArrayOf(0.08f, 0.13f, 0.22f, 1f)
         val ARROW = floatArrayOf(12f, 8.5f, 5.8f, 3.4f, 1.5f)
         val ARROW_ALPHA = floatArrayOf(0.07f, 0.12f, 0.22f, 0.95f, 1f)
         const val PULSE_GAP = 95f

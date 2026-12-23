@@ -101,7 +101,7 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (23/12/2026 — 1.12.8)
+## Status (23/12/2026 — 1.12.9)
 
 - Rocam refeito em 3D nas medidas reais do sedan 2013/14
   (`carro-rocam/scripts/cena/`): 8 ângulos do giro e a vista da estrada.
@@ -133,6 +133,9 @@ GitHub a cada build.
   `tests/NeonStripTest.kt`). As ruas são reais (OpenStreetMap), no tom da rota:
   avenidas com brilho, água e parques com cor e só os nomes principais
   (`fiesta/map/NeonMapPalette.kt`, testes em `tests/NeonMapPaletteTest.kt`). A cor vale também para a linha do asfalto.
+  Um toque troca para o modelo **Transparente**: só as ruas em linhas finas, a rota
+  e a seta do carro, sem fundo nem anel, para pôr por cima da Estrada
+  (`fiesta/map/GlassMap.kt`).
 - **Cartões sobrepostos**: um cartão pode ficar em cima do outro, com botão para
   trocar a camada. Liga e desliga em Ajustes → Fiesta; desligado, vale o empurrar
   do LiteDash (`fiesta/dashboard/CardOverlap.kt`, testes em `tests/CardOverlapTest.kt`).
@@ -167,7 +170,7 @@ GitHub a cada build.
   não der nenhum dos dois, continuam em "—".
 - O build usa um commit fixo do LiteDash e para se ele não existir.
 - Regras dos alertas testadas em `tests/AlertLogicTest.kt`.
-- **Falta validar no carro:** ver Testes 17 e 23 a 27 em `docs/TESTES-NO-CARRO.md`.
+- **Falta validar no carro:** ver Testes 17 e 23 a 28 em `docs/TESTES-NO-CARRO.md`.
 
 ## Instalar na multimídia (quando o APK existir)
 

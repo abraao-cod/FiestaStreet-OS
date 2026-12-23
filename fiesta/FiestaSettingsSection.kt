@@ -141,8 +141,15 @@ private fun NeonCard(prefs: FiestaPrefs) {
     FiestaCard(Modifier.fillMaxWidth()) {
         FiestaLabel("Rota neon")
         VGap(4.dp)
-        Hint("Peça Minimapa neon (Adicionar widget → Seu carro). A cor vale também para a linha do asfalto. Só com rota do mapa do app.")
+        Hint("Peça Minimapa neon (Adicionar widget → Seu carro). Transparente mostra só as ruas, para pôr por cima da Estrada; tocar no mapa também troca. A cor vale também para a linha do asfalto. A rota é a do mapa do app.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((value, label) in listOf(false to "Com anel", true to "Transparente")) {
+                FiestaButton(label, { FiestaCarLook.setNeonGlass(prefs, value) }, Modifier.weight(1f), primary = FiestaCarLook.neonGlass == value)
+            }
+        }
+        // As setas são do modelo com anel.
+        if (!FiestaCarLook.neonGlass) VGap(8.dp)
+        if (!FiestaCarLook.neonGlass) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((value, label) in listOf(false to "Linha", true to "Setas")) {
                 FiestaButton(label, { FiestaCarLook.setNeonArrows(prefs, value) }, Modifier.weight(1f), primary = FiestaCarLook.neonArrows == value)
             }

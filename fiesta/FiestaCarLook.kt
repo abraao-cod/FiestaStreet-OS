@@ -80,6 +80,9 @@ object FiestaCarLook {
     var neonArrows by mutableStateOf(false)
         private set
     private var loaded = false
+    /** O modelo transparente do minimapa neon. */
+    var neonGlass by mutableStateOf(false)
+        private set
 
     fun load(context: Context) {
         if (loaded) return
@@ -91,6 +94,7 @@ object FiestaCarLook {
         routeLine = prefs.routeLine
         neonColor = prefs.neonColor
         neonArrows = prefs.neonArrows
+        neonGlass = prefs.neonGlass
     }
 
     fun setPlate(prefs: FiestaPrefs, text: String) {
@@ -122,6 +126,11 @@ object FiestaCarLook {
     fun setNeonArrows(prefs: FiestaPrefs, value: Boolean) {
         prefs.neonArrows = value
         neonArrows = value
+    }
+
+    fun setNeonGlass(prefs: FiestaPrefs, value: Boolean) {
+        prefs.neonGlass = value
+        neonGlass = value
     }
 }
 

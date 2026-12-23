@@ -30,6 +30,12 @@ fun main() {
     }
     check("tons diferentes", colors.map { MapPalette.neon(it).roads.toList() }.toSet().size == colors.size)
     check("os outros mapas sem brilho", MapPalette.NIGHT.glow == null && MapPalette.NEON_FIESTA.glow == null)
+    val g = MapPalette.neon(0)
+    check("transparente sem chão", g.glass && g.land == 0 && g.water == 0 && g.park == 0 && g.glow == null)
+    check("ruas opacas, da maior à menor", g.roads.all { it ushr 24 == 0xFF } && g.roads.toList().zipWithNext().all { (a, b) -> luminance(a) > luminance(b) })
+    check("contorno translúcido", g.casings.all { it ushr 24 in 1..0xFE })
+    check("linhas finas em ordem", NeonMapPalette.GLASS_WIDTH.toList().zipWithNext().all { (a, b) -> a > b } && NeonMapPalette.GLASS_WIDTH.size == 5)
+    check("nenhuma cor vira transparente", colors.none { MapPalette.neon(it).glass })
     val line = Shape(floatArrayOf(0f, 0f, 1f, 1f), intArrayOf(0))
     val names = listOf(RoadName("a", RoadTier.MINOR, line), RoadName("b", RoadTier.PRIMARY, line))
     check("só principais", NeonMapPalette.mainNames(names).map { it.name } == listOf("b"))

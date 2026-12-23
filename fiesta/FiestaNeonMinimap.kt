@@ -7,29 +7,43 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingguerra.litedash.Dependencies
@@ -64,7 +78,8 @@ private val RING = Color(0xFF030406)
  * Peça Minimapa neon: o mapa vivo do LiteDash inclinado, a rota interna em
  * neon, anel com bússola e a distância que falta. Sem rota, só as ruas; sem
  * GPS, o aviso do próprio LiteDash. Maps e Waze pelo Zlink não informam a
- * rota ao launcher, e aqui não se inventa.
+ * rota ao launcher, e aqui não se inventa. Um toque troca entre o modelo com
+ * anel e o transparente ([GlassMinimap]).
  */
 @Composable
 fun FiestaNeonMinimapTile(d: Dependencies, tileId: String) {
@@ -74,7 +89,10 @@ fun FiestaNeonMinimapTile(d: Dependencies, tileId: String) {
     val arrows = FiestaCarLook.neonArrows
     val session = Driving.session
     val state = session?.state?.takeIf { !it.offRoute && !it.arrived }
-    Card(Modifier.fillMaxSize()) {
+    val context = LocalContext.current
+    val swap = { FiestaCarLook.setNeonGlass(FiestaPrefs(context), !FiestaCarLook.neonGlass) }
+    if (FiestaCarLook.neonGlass) return GlassMinimap(d, tileId, neon, state?.let { distanceLabel(it.leftM / 1000, d.prefs.units.miles) }, swap)
+    Card(Modifier.fillMaxSize(), onClick = swap) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(6.dp), contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, maxHeight)
             val ring = (side.value * 0.075f).coerceIn(9f, 26f).dp
@@ -107,6 +125,47 @@ fun FiestaNeonMinimapTile(d: Dependencies, tileId: String) {
         }
     }
 }
+
+/**
+ * O modelo transparente: só as ruas, a rota fina e a seta do carro, sem
+ * cartão nem fundo, para ficar por cima da peça Estrada. As bordas somem.
+ */
+@Composable
+private fun GlassMinimap(d: Dependencies, tileId: String, neon: NeonColor, left: String?, onTap: () -> Unit) {
+    // Sem o brilho do toque, que pintaria o retângulo inteiro.
+    val touch = remember { MutableInteractionSource() }
+    Box(Modifier.fillMaxSize().clickable(interactionSource = touch, indication = null, onClick = onTap)) {
+        if (d.trip.position == null) MapWaiting(
+            d.trip,
+            Modifier.align(Alignment.Center).clip(RoundedCornerShape(16.dp)).background(Color(0xB305070A)).padding(12.dp),
+        ) else FiestaNeonMap(
+            d, tileId, NeonRoute(neon.argb.toInt(), arrows = false, glass = true),
+            Modifier.fillMaxSize()
+                // Camada própria: a máscara apaga só o mapa, nunca o que está atrás.
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(SIDES, blendMode = BlendMode.DstIn)
+                    drawRect(FOOT, blendMode = BlendMode.DstIn)
+                },
+        )
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (left != null) ShadowText(left, 17.sp, Color.White, FontWeight.Bold)
+            // Exigência da licença dos dados do mapa.
+            ShadowText("© OpenMapTiles © OpenStreetMap", 7.sp, Color(0xCCFFFFFF), FontWeight.Normal)
+        }
+    }
+}
+
+@Composable
+private fun ShadowText(text: String, size: TextUnit, color: Color, weight: FontWeight) = BasicText(
+    text,
+    style = TextStyle(color = color, fontSize = size, fontWeight = weight, shadow = Shadow(Color.Black, Offset(0f, 1f), 5f)),
+    maxLines = 1,
+)
+
+private val SIDES = Brush.horizontalGradient(0f to Color.Transparent, 0.2f to Color.Black, 0.8f to Color.Black, 1f to Color.Transparent)
+private val FOOT = Brush.verticalGradient(0f to Color.Black, 0.76f to Color.Black, 0.92f to Color.Transparent, 1f to Color.Transparent)
 
 /** Guarda o rumo acumulado: de 350° para 10° o anel gira 20°, não volta 340°. */
 private class Swing {

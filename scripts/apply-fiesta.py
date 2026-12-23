@@ -86,7 +86,7 @@ DASHBOARD_STRINGS_EN_REL = "feature/dashboard/src/main/res/values-en/strings.xml
 # Arquivos nossos que moram dentro de modulos do LiteDash.
 MODULE_FILES = [
     ("music", MUSIC_PKG, ["PhoneSongRule.kt"]),
-    ("map", MAP_PKG, ["NeonStrip.kt", "NeonRoute.kt", "NeonMapPalette.kt"]),
+    ("map", MAP_PKG, ["NeonStrip.kt", "NeonRoute.kt", "NeonMapPalette.kt", "GlassMap.kt"]),
     ("dashboard", DASHBOARD_PKG, ["CardOverlap.kt"]),
 ]
 MUSIC_MODE_REL = f"{MUSIC_PKG}/MusicModeControl.kt"
@@ -328,7 +328,7 @@ internal fun FiestaNeonMap(d: Dependencies, tileId: String, neon: NeonRoute, mod
         )
     }
     KeepTripRunning(d.trip)
-    val store = rememberTileStore(d, look, LocalColors.current.dark, tileId, neonColor = neon.color)
+    val store = rememberTileStore(d, look, LocalColors.current.dark, tileId, neonColor = if (neon.glass) 0 else neon.color)
     val position = d.trip.position ?: return
     val session = Driving.session
     val s = session?.state
@@ -577,7 +577,8 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
     (
         MAP_FRAME_REL,
         "        if (youShown) drawArrow(marker, focus)",
-        "        if (youShown) drawArrow(marker, focus, neon)",
+        "        if (youShown && neonRoute?.glass == true) drawGlassYou(Offset(you[0], you[1]), minOf(size.width, size.height), unit, arrowDegrees)\n"
+        "        else if (youShown) drawArrow(marker, focus, neon)",
     ),
     (
         MAP_FRAME_REL,
@@ -1164,7 +1165,7 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         "        if (!navFollow) null\n",
         "        if (!navFollow) null\n"
         "        // FiestaStreet-OS: o minimapa neon ve mais longe que a guia.\n"
-        "        else if (neonRoute != null) NeonCamera.zoom(kmh) to 1f\n",
+        "        else if (neonRoute != null) NeonCamera.zoom(kmh, neonRoute.glass) to 1f\n",
     ),
     (
         MAP_CANVAS_REL,
@@ -1221,7 +1222,9 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         "    val label: Int,\n    val halo: Int,\n) {\n",
         "    val label: Int,\n    val halo: Int,\n"
         "    /** FiestaStreet-OS: brilho das avenidas, de fora para dentro; null = sem brilho. */\n"
-        "    val glow: IntArray? = null,\n) {\n",
+        "    val glow: IntArray? = null,\n"
+        "    /** FiestaStreet-OS: so as ruas, sem fundo (o minimapa transparente). */\n"
+        "    val glass: Boolean = false,\n) {\n",
     ),
     (
         MAP_PALETTE_REL,
@@ -1242,11 +1245,18 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
     (
         TILE_SOURCES_REL,
         "            if (near) names.put(origin, TileNames(it.extent, it.names))\n",
-        "            if (near) names.put(origin, TileNames(it.extent, if (palette.glow == null) it.names else NeonMapPalette.mainNames(it.names)))\n",
+        "            if (near) names.put(origin, TileNames(it.extent, if (palette.glass) emptyList() else if (palette.glow == null) it.names else NeonMapPalette.mainNames(it.names)))\n",
     ),
     (
         TILE_SOURCES_REL,
         "        for (tier in tiers) lines(t.roads[tier.ordinal], ROAD_WIDTH[tier.ordinal] + CASING, palette.casings[tier.ordinal])\n",
+        "        // FiestaStreet-OS: no mapa transparente, linhas finas com contorno.\n"
+        "        if (palette.glass) {\n"
+        "            val wide = NeonMapPalette.GLASS_WIDTH\n"
+        "            for (tier in tiers) lines(t.roads[tier.ordinal], wide[tier.ordinal] + NeonMapPalette.GLASS_EDGE, palette.casings[tier.ordinal])\n"
+        "            for (tier in tiers) lines(t.roads[tier.ordinal], wide[tier.ordinal], palette.roads[tier.ordinal])\n"
+        "            return\n"
+        "        }\n"
         "        // FiestaStreet-OS: o brilho das avenidas, por baixo de todas as ruas.\n"
         "        palette.glow?.forEachIndexed { i, color ->\n"
         "            for (tier in tiers) if (tier.ordinal <= RoadTier.SECONDARY.ordinal) {\n"
@@ -1254,6 +1264,29 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         "            }\n"
         "        }\n"
         "        for (tier in tiers) lines(t.roads[tier.ordinal], ROAD_WIDTH[tier.ordinal] + CASING, palette.casings[tier.ordinal])\n",
+    ),
+
+    # 21c. O minimapa transparente (1.12.9): blocos com transparencia, o alto
+    #      some em vez de virar ceu e a seta do carro vai num circulo.
+    (
+        TILE_SOURCES_REL,
+        "        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565)\n",
+        "        val bitmap = Bitmap.createBitmap(sizePx, sizePx, if (palette.glass) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565)\n",
+    ),
+    (
+        MAP_FRAME_REL,
+        "        val solid = sky.copy(alpha = tilt)\n",
+        "        // FiestaStreet-OS: sem ceu (mapa transparente), o que esta longe some.\n"
+        "        if (sky.alpha == 0f) {\n"
+        "            fade = Brush.verticalGradient(0f to sky, end to sky, (end + 0.32f).coerceAtMost(1f) to Color.Black)\n"
+        "            return\n"
+        "        }\n"
+        "        val solid = sky.copy(alpha = tilt)\n",
+    ),
+    (
+        MAP_FRAME_REL,
+        "        fade?.let { drawRect(it) }\n",
+        "        fade?.let { drawRect(it, blendMode = if (neonRoute?.glass == true) androidx.compose.ui.graphics.BlendMode.DstIn else androidx.compose.ui.graphics.BlendMode.SrcOver) }\n",
     ),
 
     # 22. Cartoes sobrepostos (1.12.7). Regras em

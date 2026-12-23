@@ -95,6 +95,11 @@ class FiestaPrefs(context: Context) {
         get() = prefs.getBoolean("neon_arrows", false)
         set(value) = prefs.edit().putBoolean("neon_arrows", value).apply()
 
+    /** Minimapa neon sem anel nem fundo: só as ruas, a rota e a seta. */
+    var neonGlass: Boolean
+        get() = prefs.getBoolean("neon_glass", false)
+        set(value) = prefs.edit().putBoolean("neon_glass", value).apply()
+
     /** Um cartão pode ficar em cima do outro na tela inicial. */
     var cardOverlap: Boolean
         get() = prefs.getBoolean("card_overlap", true)
