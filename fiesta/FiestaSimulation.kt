@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingguerra.litedash.Dependencies
@@ -169,10 +170,12 @@ fun FiestaSimulationBanner(modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         FiestaText(
-            "MODO SIMULAÇÃO — dados fictícios, não é o carro",
+            // Numa tela estreita, a frase curta: sempre uma linha só.
+            if (LocalConfiguration.current.screenWidthDp < 480) "SIMULAÇÃO — dados fictícios" else "MODO SIMULAÇÃO — dados fictícios, não é o carro",
             size = 14.sp,
             color = Color(0xFF212121),
             bold = true,
+            maxLines = 1,
         )
     }
 }

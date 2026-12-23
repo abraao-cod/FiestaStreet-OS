@@ -333,3 +333,30 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 4. Frear: a frente do carro mergulha. Acelerar: a traseira abaixa. Parado: o
    carro não mexe.
 5. À noite, conferir se o Pôr do sol e a Cidade neon incomodam a vista.
+
+## Teste 20 — Estrada na tela inicial (1.12.2)
+
+1. Tela inicial: o papel de parede aparece atrás da estrada e através do
+   asfalto, sem moldura nem cantos. Repetir nas quatro paisagens.
+2. Tocar na estrada: ela cresce e a cena inteira aparece aos poucos. Tocar de
+   novo: volta para a peça.
+3. Trocar o papel de parede por um claro: velocidade e viagem continuam legíveis.
+4. Ligar o farol e frear: as luzes aparecem sobre o papel de parede.
+5. Ajustes → Tela inicial → Interface → Cartões: Vidro e Foscos misturam a
+   estrada; "Quanto aparecem" fecha o asfalto; Sólidos mostra a cena inteira.
+
+## Teste 21 — Navegação e pista na rota (1.12.3)
+
+1. Personalizar → Adicionar widget → Seu carro → Navegação. Sem rota, mostra
+   só "Sem rota". Redimensionar do menor ao maior: nenhum texto cortado ao meio.
+2. Começar uma rota no mapa do LiteDash ("Ir"): seta, distância e rua iguais às
+   do cartão sobre o mapa. Na peça grande aparece "Depois" com a rua seguinte.
+3. Sair da rota: a peça avisa e não mostra a seta antiga. Terminar a rota: volta
+   para "Sem rota".
+4. Peça Estrada com o Rocam, em rota: a mais de 150 m da manobra, pista reta;
+   chegando perto, curva para o lado certo; passando, volta a reta sem pulo.
+   Repetir nas três câmeras, com farol ligado e freando.
+5. Rota pelo Maps ou Waze no Zlink: a pista fica reta e a peça, "Sem rota".
+6. Anotar se a tela engasga durante a curva, principalmente na Cidade neon.
+7. Simulação ligada, tela em pé e deitada: a faixa não cobre a barra de status;
+   em Ajustes, aparece embaixo, sem cobrir o título.

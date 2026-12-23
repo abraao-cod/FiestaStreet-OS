@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -23,10 +24,12 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -38,8 +41,12 @@ import androidx.compose.ui.unit.dp
 import com.irvingguerra.litedash.Dependencies
 import com.irvingguerra.litedash.core.ui.Icon
 import com.irvingguerra.litedash.core.ui.Icons
+import com.irvingguerra.litedash.core.ui.LocalCardLook
+import com.irvingguerra.litedash.core.ui.LocalColors
+import com.irvingguerra.litedash.core.ui.MIN_OPACITY
 import com.irvingguerra.litedash.rememberLightsNight
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
@@ -77,23 +84,42 @@ internal class SceneView(
     /** Cantos da placa, em frações da cena inteira. */
     val plate: FloatArray,
 ) {
+    /** A curva da rota; null ou reta = a pista de sempre. Só o desenho mexe nela. */
+    var bend: RoadBend? = null
+
+    private fun bent(px: Float, py: Float): Float = bend?.across(px, py) ?: py
+
     private val c = cos(Math.toRadians(pitchDeg)).toFloat()
     private val s = sin(Math.toRadians(pitchDeg)).toFloat()
+
+    /** Altura do horizonte, em frações da cena. */
+    val horizon = 0.5f - focal * s / c
     private val cg = cos(Math.toRadians(yawDeg)).toFloat()
     private val sg = sin(Math.toRadians(yawDeg)).toFloat()
 
     /** Distância até a câmera, no eixo dela; perto de 0 ou negativa = atrás. */
     fun depth(px: Float, py: Float, pz: Float = 0f): Float =
-        ((px - x) * cg + (py - y) * sg) * c + (z - pz) * s
+        ((px - x) * cg + (bent(px, py) - y) * sg) * c + (z - pz) * s
 
     /**
      * Metros ([px] à frente, [py] à esquerda, [pz] acima do chão) para a
      * tela; [h] = altura da cena. Atrás da câmera: [Offset.Unspecified].
      */
     fun project(px: Float, py: Float, h: Float, centerX: Float, top: Float, pz: Float = 0f): Offset {
-        val far = depth(px, py, pz)
-        if (far < NEAREST_M) return Offset.Unspecified
+        if (depth(px, py, pz) < NEAREST_M) return Offset.Unspecified
+        return place(px, bent(px, py), h, centerX, top, pz)
+    }
+
+    /** Como [project], mas nunca falta: atrás da câmera, encosta nela. */
+    fun projectNear(px: Float, py: Float, h: Float, centerX: Float, top: Float): Offset =
+        place(px, bent(px, py), h, centerX, top, 0f)
+
+    /** Para onde o carro aponta, faça a pista curva ou não. */
+    fun vanish(h: Float, centerX: Float, top: Float): Offset = place(100_000f, 0f, h, centerX, top, 0f)
+
+    private fun place(px: Float, py: Float, h: Float, centerX: Float, top: Float, pz: Float): Offset {
         val ahead = (px - x) * cg + (py - y) * sg
+        val far = (ahead * c + (z - pz) * s).coerceAtLeast(NEAREST_M)
         val side = (py - y) * cg - (px - x) * sg
         val up = ahead * s - (z - pz) * c
         return Offset(centerX - focal * h * side / far, top + h / 2f - focal * h * up / far)
@@ -106,8 +132,31 @@ internal class SceneView(
     /** Até que altura se enxerga em ([px], [py]) antes de sair pelo alto da tela. */
     fun visibleHeight(px: Float, py: Float): Float {
         val k = 0.55f / focal
-        val ahead = (px - x) * cg + (py - y) * sg
+        val ahead = (px - x) * cg + (bent(px, py) - y) * sg
         return z + ahead * (k * c - s) / (c + k * s)
+    }
+
+    /** O contrário de [project] sem curva: em [out], metros à frente e à esquerda. Mesmos eixos de [groundLeft]. */
+    fun groundAt(across: Float, down: Float, out: FloatArray) {
+        val a = down / focal
+        val far = z / (s - a * c).coerceAtLeast(0.0005f)
+        val ahead = far * (c + a * s)
+        val side = far * across / focal
+        out[0] = x + ahead * cg - side * sg
+        out[1] = y + ahead * sg + side * cg
+    }
+
+    /**
+     * O contrário de [project], para um pixel no chão: quantos metros à
+     * esquerda do carro. [across] e [down] em alturas da cena, a partir do
+     * centro (positivos para a esquerda e para cima). NaN = céu.
+     */
+    fun groundLeft(across: Float, down: Float): Float {
+        val a = down / focal
+        val drop = s - a * c
+        if (drop < 0.002f) return Float.NaN
+        val far = z / drop
+        return y + far * (c + a * s) * sg + far * across / focal * cg
     }
 }
 
@@ -139,7 +188,7 @@ private fun viewOf(camera: RoadCamera) = when (camera) {
 }
 
 /** Largura do render em alturas dele. */
-private const val ASPECT = 2048f / 960f
+internal const val ASPECT = 2048f / 960f
 /** Lanternas junto com o farol, sem frear. */
 private const val TAIL_ALPHA = 0.5f
 
@@ -162,22 +211,32 @@ private class SceneImages(
     /** Rodas borradas pelo giro; só na câmera que mostra o lado do carro. */
     val wheels: ImageBitmap?,
     val props: SceneryImages,
-)
+    private val view: SceneView,
+) {
+    // Só existem se uma rota pedir curva.
+    val roadGround by lazy { GroundImage(road, view) }
+    val beamGround by lazy { GroundImage(beam, view) }
+}
 
-/** Uma cena por vez na memória; trocar de câmera solta a anterior. */
+/**
+ * Uma cena por vez na memória para a tela cheia e outra, pequena, para a
+ * peça do início; trocar de câmera ou paisagem solta a anterior.
+ */
 private object SceneCache {
+    private class Slot(val key: Key, val images: SceneImages)
     private data class Key(val height: Int, val paint: Int, val camera: RoadCamera, val landscape: RoadLandscape)
 
-    private var key: Key? = null
-    private var images: SceneImages? = null
+    private var whole: Slot? = null
+    private var melted: Slot? = null
 
     /** Decodifica uma vez por tamanho: numa peça pequena não carrega a imagem inteira. */
     @Synchronized
-    fun load(context: Context, wanted: Int, paint: Color, camera: RoadCamera, landscape: RoadLandscape): SceneImages? {
+    fun load(
+        context: Context, wanted: Int, paint: Color, camera: RoadCamera, landscape: RoadLandscape, melt: Boolean,
+    ): SceneImages? {
         val now = Key(wanted, paint.toArgb(), camera, landscape)
-        val had = key
-        images?.let {
-            if (had != null && had.height >= wanted && had.copy(height = wanted) == now) return it
+        (if (melt) melted else whole)?.let {
+            if (it.key.height >= wanted && it.key.copy(height = wanted) == now) return it.images
         }
         return runCatching {
             val h = wanted.coerceIn(200, 1152)
@@ -195,17 +254,23 @@ private object SceneCache {
                 return small
             }
             val full = h * ASPECT
-            val carW = h * viewOf(camera).car[2]
+            val view = viewOf(camera)
+            val carW = h * view.car[2]
             fun image(folder: String, name: String, width: Float) = bitmap(folder, name, width).asImageBitmap()
+            // Na peça, as luzes vão sobre o papel de parede: preto tem que ser nada, não preto.
+            fun light(folder: String, name: String, width: Float) =
+                bitmap(folder, name, width).let { if (melt) lightOnly(it) else it }.asImageBitmap()
             SceneImages(
-                image(own, "pista", full), image(own, "farol", full), image(base, "lanterna", full),
+                bitmap(own, "pista", full).let { if (melt) meltedRoad(it, view, landscape) else it }.asImageBitmap(),
+                (if (melt) beamOnly(bitmap(own, "farol", full)) else bitmap(own, "farol", full)).asImageBitmap(), light(base, "lanterna", full),
                 painted(bitmap(lit, "carro", carW), bitmap(base, "carro-pintura", carW), paint).asImageBitmap(),
                 image(base, "carro-luz", carW), image(base, "carro-freio", carW),
-                List(SHINE_FRAMES) { image(base, "reflexo-$it", carW) },
+                List(SHINE_FRAMES) { light(base, "reflexo-$it", carW) },
                 if (camera == RoadCamera.SIDE) image(lit, "rodas", carW) else null,
-                SceneryImages.load(landscape, ::raw),
+                SceneryImages.load(landscape, ::raw) { if (melt) lightOnly(it) else it },
+                view,
             )
-        }.onSuccess { images = it; key = now }.getOrNull()
+        }.onSuccess { if (melt) melted = Slot(now, it) else whole = Slot(now, it) }.getOrNull()
     }
 }
 
@@ -238,6 +303,21 @@ private class SwayClock {
 }
 
 /**
+ * Como a estrada aparece. Sem valor (a peça do início, a tela dividida):
+ * conforme os cartões ([fiestaRoadWhole]). Com valor (tela cheia, aberta com um
+ * toque): a cena inteira, que surge conforme a peça cresce, de 0 a 1.
+ */
+val LocalRoadFill = staticCompositionLocalOf<(() -> Float)?> { null }
+
+/**
+ * A cena inteira, com fundo? Em tela cheia, sempre. Na peça, segue Ajustes →
+ * Tela inicial → Interface → Cartões: Sólidos = inteira; Vidro e Foscos =
+ * desfeita no papel de parede.
+ */
+@Composable
+fun fiestaRoadWhole(): Boolean = LocalRoadFill.current != null || !LocalCardLook.current.style.see
+
+/**
  * [phase], [effect] e [rush] são os mesmos da via original (RoadView): o
  * avanço da faixa, a força do efeito de velocidade e o passo dos riscos.
  * [speed], em km/h, move o balanço do carro.
@@ -258,11 +338,16 @@ fun FiestaRoadScene(
     val landscape = FiestaCarLook.landscape
     val plate = FiestaCarLook.plate
     val paint = d.prefs.carPaint.color
-    var images by remember(camera, landscape) { mutableStateOf<SceneImages?>(null) }
+    val fill = LocalRoadFill.current
+    val melt = !fiestaRoadWhole()
+    // «Quanto aparecem», dos cartões de vidro: aqui, o quanto o asfalto fecha.
+    val closed = ((LocalCardLook.current.opacity - MIN_OPACITY) / (1f - MIN_OPACITY)).coerceIn(0f, 1f)
+    val view = viewOf(camera)
+    var images by remember(camera, landscape, melt) { mutableStateOf<SceneImages?>(null) }
     var heightPx by remember { mutableStateOf(0) }
-    LaunchedEffect(heightPx, paint, camera, landscape) {
+    LaunchedEffect(heightPx, paint, camera, landscape, melt) {
         if (heightPx <= 0) return@LaunchedEffect
-        images = withContext(Dispatchers.IO) { SceneCache.load(context, heightPx, paint, camera, landscape) }
+        images = withContext(Dispatchers.IO) { SceneCache.load(context, heightPx, paint, camera, landscape, melt) }
         onReady?.invoke()
     }
 
@@ -271,30 +356,52 @@ fun FiestaRoadScene(
     val brake = rememberBrakeGlow(d)
     val laps = remember { Laps() }
     val clock = remember { SwayClock() }
+    val route = remember { RouteBend() }
+    val mesh = rememberGroundMesh(view)
     val scenery = remember(landscape) { Scenery(landscape) }
+    // Duas camadas: a pista pode se desfazer nas bordas; o carro, nunca.
     Canvas(
         modifier
             .fillMaxSize()
-            .onSizeChanged { heightPx = sceneHeight(it.width.toFloat(), it.height.toFloat()).roundToInt() }
-            .clip(RoundedCornerShape(20.dp)),
+            .onSizeChanged { heightPx = sceneHeight(view, it.width.toFloat(), it.height.toFloat(), melt).roundToInt() }
+            .then(if (melt) Modifier else Modifier.clip(RoundedCornerShape(20.dp)))
+            .graphicsLayer {
+                if (fill != null) alpha = fill().coerceIn(0f, 1f)
+                if (melt) compositingStrategy = CompositingStrategy.Offscreen
+            },
     ) {
-        // A cena cobre a peça toda; se sobrar altura, corta o céu, nunca o carro.
-        val h = sceneHeight(size.width, size.height)
         val scene = images ?: return@Canvas
-        val now = phase()
+        val h = sceneHeight(view, size.width, size.height, melt)
+        view.bend = route.advance(speed()).takeUnless { it.straight }
+        drawRoadLayer(scene, scenery, mesh, view, h, head, brake, laps.advance(phase()), effect(), rush(), melt, closed)
+        view.bend = null
+    }
+    Canvas(modifier.fillMaxSize()) {
+        val scene = images ?: return@Canvas
+        val h = sceneHeight(view, size.width, size.height, melt)
         val rate = effect()
-        drawScene(
-            scene, scenery, viewOf(camera), h, head, brake, laps.advance(now), rate, rush(),
+        drawCarLayer(
+            scene, landscape, view, h, head, brake, laps.advance(phase()), rate,
             clock.advance(speed(), rate), camera == RoadCamera.SIDE, plate,
         )
     }
 }
 
-private fun sceneHeight(width: Float, height: Float) = maxOf(height, width / ASPECT)
+/**
+ * Tela cheia: a cena cobre tudo; se sobrar altura, corta o céu, nunca o
+ * carro. Na peça não há o que cobrir (o fundo é o papel de parede), então
+ * a estrada aparece até o horizonte.
+ */
+private fun sceneHeight(view: SceneView, width: Float, height: Float, melt: Boolean): Float {
+    val cover = width / ASPECT
+    val toHorizon = height / (1f - (view.horizon - 0.15f).coerceAtLeast(0f))
+    return maxOf(height, if (melt) minOf(cover, toHorizon) else cover)
+}
 
-private fun DrawScope.drawScene(
+private fun DrawScope.drawRoadLayer(
     s: SceneImages,
     scenery: Scenery,
+    mesh: GroundMesh,
     view: SceneView,
     h: Float,
     head: Float,
@@ -302,6 +409,64 @@ private fun DrawScope.drawScene(
     lap: Float,
     effect: Float,
     rush: Float,
+    melt: Boolean,
+    closed: Float,
+) {
+    val w = h * ASPECT
+    val left = (size.width - w) / 2f
+    val top = size.height - h
+    val tail = maxOf(brake, head * TAIL_ALPHA)
+    val look = scenery.landscape
+    val bent = view.bend != null
+    if (!bent || !melt) layer(s.road, left, top, w, h)
+    if (bent) with(mesh) { drawGround(s.roadGround, h, top, sides = !melt) }
+    // Translúcida sobre ela mesma: o asfalto fecha e o céu continua livre.
+    if (melt && closed > 0.01f) {
+        if (bent) with(mesh) { drawGround(s.roadGround, h, top, closed) } else layer(s.road, left, top, w, h, closed)
+    }
+    if (melt) {
+        // O asfalto translúcido clareia a sombra do render: reforça sob o carro.
+        withTransform({
+            translate(left + h * (view.car[0] + view.car[2] / 2f), top + h * (view.car[1] + view.car[3] * 0.88f))
+            scale(h * view.car[2] * 0.56f, h * view.car[3] * 0.24f, Offset.Zero)
+        }) { drawCircle(SHADE, 1f, Offset.Zero, alpha = 0.75f) }
+    }
+    if (head > 0.01f) {
+        if (bent) with(mesh) { drawGround(s.beamGround, h, top, head, add = true) }
+        else layer(s.beam, left, top, w, h, head, BlendMode.Plus)
+    }
+    if (tail > 0.01f) layer(s.tail, left, top, w, h, tail * look.tailOnRoad, BlendMode.Plus)
+    with(scenery) { drawPassing(s.props, view, h, top, head, lap, effect, rush, melt) }
+    if (melt) {
+        // Some aos poucos nas quatro bordas, como a via original do LiteDash.
+        val from = maxOf(0f, left)
+        drawRect(fadeAcross(from, size.width - from), blendMode = BlendMode.DstIn)
+        drawRect(FADE_DOWN, blendMode = BlendMode.DstIn)
+    } else if (look.shade > 0f) {
+        // Velocidade e dados da viagem ficam legíveis sobre céu claro.
+        shade(0f, look.shade)
+        shade(size.width, look.shade)
+    }
+}
+
+private fun fadeAcross(from: Float, to: Float) = Brush.horizontalGradient(
+    0f to Color.Transparent, 0.12f to Color.Black, 0.88f to Color.Black, 1f to Color.Transparent,
+    startX = from, endX = to,
+)
+
+private val FADE_DOWN = Brush.verticalGradient(
+    0f to Color.Transparent, 0.16f to Color.Black, 0.82f to Color.Black, 1f to Color.Transparent,
+)
+
+private fun DrawScope.drawCarLayer(
+    s: SceneImages,
+    look: RoadLandscape,
+    view: SceneView,
+    h: Float,
+    head: Float,
+    brake: Float,
+    lap: Float,
+    effect: Float,
     sway: CarSway,
     fromSide: Boolean,
     plate: String,
@@ -310,12 +475,6 @@ private fun DrawScope.drawScene(
     val left = (size.width - w) / 2f
     val top = size.height - h
     val tail = maxOf(brake, head * TAIL_ALPHA)
-    layer(s.road, left, top, w, h)
-    if (head > 0.01f) layer(s.beam, left, top, w, h, head, BlendMode.Plus)
-    val look = scenery.landscape
-    if (tail > 0.01f) layer(s.tail, left, top, w, h, tail * look.tailOnRoad, BlendMode.Plus)
-    with(scenery) { drawPassing(s.props, view, h, top, head, lap, effect, rush) }
-
     val x = left + h * view.car[0]
     val y = top + h * view.car[1]
     val cw = h * view.car[2]
@@ -339,11 +498,6 @@ private fun DrawScope.drawScene(
         drawPlate(plate, corners, maxOf(look.plateLight, 0.60f + 0.32f * head))
         if (tail > 0.01f) layer(s.carLight, x, y, cw, ch, tail)
         if (brake > 0.01f) layer(s.carBrake, x, y, cw, ch, brake)
-    }
-    // Velocidade e dados da viagem ficam legíveis sobre céu claro.
-    if (look.shade > 0f) {
-        shade(0f, look.shade)
-        shade(size.width, look.shade)
     }
 }
 
@@ -434,10 +588,53 @@ private fun painted(car: Bitmap, mask: Bitmap, color: Color): Bitmap {
     return Bitmap.createBitmap(px, w, car.height, Bitmap.Config.ARGB_8888)
 }
 
-/** Ícone branco do farol sob a velocidade, só com o farol aceso. */
+/** Muda cada pixel de [bitmap] uma vez só, ao carregar. */
+private inline fun remade(bitmap: Bitmap, pixel: (x: Int, y: Int, color: Int) -> Int): Bitmap {
+    val w = bitmap.width
+    val h = bitmap.height
+    val px = IntArray(w * h)
+    bitmap.getPixels(px, 0, w, 0, 0, w, h)
+    for (y in 0 until h) for (x in 0 until w) px[y * w + x] = pixel(x, y, px[y * w + x])
+    return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+}
+
+/** Luz sobre preto vira luz sobre nada: a opacidade é o canal mais forte. */
+private fun lightOnly(bitmap: Bitmap) = remade(bitmap) { _, _, c ->
+    val r = (c shr 16) and 0xFF
+    val g = (c shr 8) and 0xFF
+    val b = c and 0xFF
+    val a = maxOf(r, g, b)
+    if (a == 0) 0 else (a shl 24) or (r * 255 / a shl 16) or (g * 255 / a shl 8) or (b * 255 / a)
+}
+
+/** O farol numa cor só: onde é fraco, a compressão da imagem deixa manchas que o papel de parede revela. */
+private fun beamOnly(bitmap: Bitmap) = remade(bitmap) { _, _, c ->
+    (maxOf((c shr 16) and 0xFF, (c shr 8) and 0xFF, c and 0xFF) shl 24) or 0xFFF3DB
+}
+
+/**
+ * A pista da peça: sem céu e sem margem, com o asfalto translúcido, mais
+ * fechado perto do carro e sumindo no horizonte.
+ */
+private fun meltedRoad(bitmap: Bitmap, view: SceneView, landscape: RoadLandscape): Bitmap {
+    val w = bitmap.width
+    val h = bitmap.height.toFloat()
+    val horizon = view.horizon * h
+    return remade(bitmap) { x, y, c ->
+        val left = view.groundLeft((w / 2f - x - 0.5f) / h, (h / 2f - y - 0.5f) / h)
+        if (left.isNaN()) return@remade 0
+        val out = maxOf(left - ROAD_LEFT, ROAD_RIGHT - left)
+        val side = 1f - ((out - landscape.vergeM) / landscape.vergeFadeM).coerceIn(0f, 1f)
+        val near = ((y - horizon) / (h - horizon)).coerceIn(0f, 1f)
+        val alpha = 0.86f * near.pow(0.55f) * side * side * (3f - 2f * side)
+        ((alpha * 255f).toInt() shl 24) or (c and 0xFFFFFF)
+    }
+}
+
+/** Ícone do farol sob a velocidade, só com o farol aceso. */
 @Composable
 fun FiestaRoadLightIcon(d: Dependencies) {
     if (rememberLightsNight(d.prefs) == true) {
-        Icon(Icons.headlight, Color.White, 30.dp, Modifier.padding(top = 8.dp))
+        Icon(Icons.headlight, LocalColors.current.text, 30.dp, Modifier.padding(top = 8.dp))
     }
 }

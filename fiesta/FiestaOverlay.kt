@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +58,8 @@ fun FiestaOverlay(d: Dependencies, panelOpen: Boolean) {
     SideEffect { FiestaAlertMonitor.headlightsOn = lights }
 
     val endGap = if (d.prefs.barPosition == BarPosition.RIGHT) 92.dp else 12.dp
-    Box(Modifier.fillMaxSize().zIndex(10f)) {
+    // Dentro da área segura: a faixa nunca fica sob a barra de status.
+    Box(Modifier.fillMaxSize().zIndex(10f).windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime))) {
         // Uma coluna: as faixas se empilham, nunca uma sobre a outra.
         Column(
             Modifier
@@ -63,10 +69,12 @@ fun FiestaOverlay(d: Dependencies, panelOpen: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FiestaSimulationBanner()
+            if (!panelOpen) FiestaSimulationBanner()
             if (FiestaAlertMonitor.coolantActive) CoolantBanner()
             if (FiestaAlertMonitor.headlightActive && !panelOpen) HeadlightBanner()
         }
+        // Nos painéis o alto é do título: a simulação avisa embaixo.
+        if (panelOpen) FiestaSimulationBanner(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
         if (!panelOpen && (FiestaAlertMonitor.canSimulate || FiestaSimulation.enabled)) {
             Box(Modifier.align(Alignment.BottomEnd).padding(end = endGap, bottom = 12.dp)) {
                 FiestaSimulationButton(d)

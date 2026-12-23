@@ -115,7 +115,7 @@ private fun LandscapeCard(prefs: FiestaPrefs) {
     FiestaCard(Modifier.fillMaxWidth()) {
         FiestaLabel("Paisagem da estrada")
         VGap(4.dp)
-        Hint("Vale nas três câmeras. Se a tela engasgar andando, use a Neutra, que é a mais leve.")
+        Hint("Vale nas três câmeras. Se a tela engasgar andando, use a Neutra, que é a mais leve. O fundo na tela inicial segue Interface → Cartões: Vidro e Foscos misturam ao papel de parede; Sólidos mostra a cena inteira.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (l in RoadLandscape.entries) {
                 FiestaButton(l.label, { FiestaCarLook.setLandscape(prefs, l) }, Modifier.weight(1f), primary = FiestaCarLook.landscape == l)

@@ -39,8 +39,8 @@ private const val LINE_Y = 1.5f
 private const val LINE_HALF = 0.065f
 
 /** Bordas do asfalto na cena 3D. */
-private const val ROAD_LEFT = 4.0f
-private const val ROAD_RIGHT = -3.3f
+internal const val ROAD_LEFT = 4.0f
+internal const val ROAD_RIGHT = -3.3f
 
 /** Onde está o poste quando o reflexo entra na frente do carro. */
 private const val LAMP_START_M = 9.5f
@@ -53,16 +53,19 @@ private const val GRASS_SPAN_M = 48f
 private const val BLOCK_M = 15f
 private const val BLOCKS = 8
 
+/** Pedaços do contorno da pista na curva. */
+private const val OUTLINE = 28
+
 private const val PINES = 24
 private const val PINE_SPAN_M = 180f
 
 /** Figuras que passam: fachadas na Cidade neon, pinheiros no Pôr do sol. */
 internal class SceneryImages(val facades: List<Bitmap>, val mirrored: List<Bitmap>, val pines: List<ImageBitmap>) {
     companion object {
-        fun load(landscape: RoadLandscape, open: (String) -> Bitmap): SceneryImages {
+        fun load(landscape: RoadLandscape, open: (String) -> Bitmap, light: (Bitmap) -> Bitmap): SceneryImages {
             val facades = if (landscape == RoadLandscape.NEON) List(BLOCKS) { open("neon/fachada-$it") } else emptyList()
             // As mesmas fachadas, borradas, para o reflexo no asfalto molhado.
-            val mirrored = List(facades.size) { open("neon/espelho-$it") }
+            val mirrored = List(facades.size) { light(open("neon/espelho-$it")) }
             val pines = if (landscape == RoadLandscape.SIERRA) List(4) { open("serra/pinheiro-$it").asImageBitmap() } else emptyList()
             return SceneryImages(facades, mirrored, pines)
         }
@@ -93,6 +96,7 @@ internal class Scenery(val landscape: RoadLandscape) {
         lap: Float,
         effect: Float,
         rush: Float,
+        melt: Boolean,
     ) {
         val driven = lap * DASH_PERIOD_M
         when (landscape) {
@@ -101,6 +105,19 @@ internal class Scenery(val landscape: RoadLandscape) {
                 drawDashes(view, h, top, head, driven)
                 drawLamps(view, h, top, driven)
                 drawPosts(view, h, top, head, driven)
+                // Sem o mato em volta, são as linhas de borda que desenham a estrada.
+                if (melt) for (y in EDGE_LINES) {
+                    val near = view.aheadAt(0.95f, y)
+                    val pieces = if (view.bend == null) 1 else OUTLINE
+                    for (i in 0 until pieces) {
+                        val t0 = i / pieces.toFloat()
+                        val t1 = (i + 1f) / pieces
+                        ground(
+                            view, h, top, near + (220f - near) * t0 * t0, near + (220f - near) * t1 * t1,
+                            y - 0.06f, y + 0.06f, POST, 0.35f + 0.35f * effect,
+                        )
+                    }
+                }
             }
             RoadLandscape.NEUTRAL -> {
                 drawFloorLines(view, h, top, driven)
@@ -341,13 +358,7 @@ internal class Scenery(val landscape: RoadLandscape) {
             val fade = ((BLOCKS - 1) * BLOCK_M - 12f - away) / 40f
             for (side in SIDES) block(images, view, h, top, cx, k, side, view.x + away, fade.coerceIn(0f, 1f), mirror = false)
         }
-        if (!trace(
-                view.project(view.aheadAt(0.95f, ROAD_LEFT), ROAD_LEFT, h, cx, top),
-                view.project(400f, ROAD_LEFT, h, cx, top),
-                view.project(400f, ROAD_RIGHT, h, cx, top),
-                view.project(view.aheadAt(0.95f, ROAD_RIGHT), ROAD_RIGHT, h, cx, top),
-            )
-        ) return
+        if (!traceRoad(view, h, cx, top)) return
         clipPath(path) {
             for (j in BLOCKS - 1 downTo 0) {
                 val away = j * BLOCK_M - 12f - part
@@ -357,6 +368,35 @@ internal class Scenery(val landscape: RoadLandscape) {
                 }
             }
         }
+    }
+
+    /** O contorno do asfalto; na curva, em pedaços. */
+    private fun traceRoad(view: SceneView, h: Float, cx: Float, top: Float): Boolean {
+        val nearLeft = view.aheadAt(0.95f, ROAD_LEFT)
+        val nearRight = view.aheadAt(0.95f, ROAD_RIGHT)
+        if (view.bend == null) {
+            return trace(
+                view.project(nearLeft, ROAD_LEFT, h, cx, top), view.project(400f, ROAD_LEFT, h, cx, top),
+                view.project(400f, ROAD_RIGHT, h, cx, top), view.project(nearRight, ROAD_RIGHT, h, cx, top),
+            )
+        }
+        path.reset()
+        for (i in 0..OUTLINE) {
+            val o = view.projectNear(outlineX(nearLeft, i), ROAD_LEFT, h, cx, top)
+            if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
+        }
+        for (i in OUTLINE downTo 0) {
+            val o = view.projectNear(outlineX(nearRight, i), ROAD_RIGHT, h, cx, top)
+            path.lineTo(o.x, o.y)
+        }
+        path.close()
+        return true
+    }
+
+    /** Passos curtos perto, longos longe, até 400 m. */
+    private fun outlineX(near: Float, i: Int): Float {
+        val t = i / OUTLINE.toFloat()
+        return near + (400f - near) * t * t * t
     }
 
     private fun DrawScope.block(
@@ -450,8 +490,7 @@ internal class Scenery(val landscape: RoadLandscape) {
 
     /** Os riscos de vento da via original do LiteDash, saindo do ponto de fuga desta câmera. */
     private fun DrawScope.drawWind(view: SceneView, h: Float, top: Float, effect: Float, rush: Float) {
-        val vanish = view.project(100_000f, 0f, h, size.width / 2f, top)
-        if (!vanish.isSpecified) return
+        val vanish = view.vanish(h, size.width / 2f, top)
         val color = when (landscape) {
             RoadLandscape.SIERRA -> Color(0xFFFFE6CC)
             RoadLandscape.NEON -> Color(0xFFE0CCFF)
@@ -510,6 +549,7 @@ private fun lightGlow(color: Color) = Brush.radialGradient(
 )
 
 private val SIDES = floatArrayOf(1f, -1f)
+private val EDGE_LINES = floatArrayOf(3.78f, -3.08f)
 private val POST_SIDES = floatArrayOf(4.75f, -4.05f)
 private val RAIL_SIDES = floatArrayOf(5.27f, -4.57f)
 private val GRASS_LIGHT = Color(0xFF787838)

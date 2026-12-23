@@ -50,6 +50,7 @@ CAR_LIGHTS_REL = "app/src/main/java/com/irvingguerra/litedash/CarLights.kt"
 VEHICLE_BUS_REL = "core/vehicle/src/main/java/com/irvingguerra/litedash/core/vehicle/VehicleBus.kt"
 GAUGE_PANEL_REL = "app/src/main/java/com/irvingguerra/litedash/GaugePanel.kt"
 CAR_IMAGE_REL = "feature/car/src/main/java/com/irvingguerra/litedash/feature/car/CarImage.kt"
+GUIDE_REL = "app/src/main/java/com/irvingguerra/litedash/Guide.kt"
 HOME_CAR_REL = "app/src/main/java/com/irvingguerra/litedash/HomeCar.kt"
 CAR_SETTINGS_REL = "app/src/main/java/com/irvingguerra/litedash/CarSettings.kt"
 MODEL_REL = "feature/dashboard/src/main/java/com/irvingguerra/litedash/feature/dashboard/Model.kt"
@@ -141,6 +142,7 @@ EXTRA_PATCHES = [
         "import com.fiestastreetos.fiesta.FiestaRoadLightIcon\n"
         "import com.fiestastreetos.fiesta.FiestaRoadLights\n"
         "import com.fiestastreetos.fiesta.FiestaRoadScene\n"
+        "import com.fiestastreetos.fiesta.fiestaRoadWhole\n"
         "import com.irvingguerra.litedash.core.ui.DarkColors",
     ),
     # 2b. Road.kt: com o Rocam, a via vira a cena em camera alta
@@ -161,8 +163,10 @@ fun RoadView(
     onTires: (() -> Unit)? = null,
     demoKmh: Float? = null,
 ) {
-    // FiestaStreet-OS: textos claros sobre a cena noturna do Rocam.
-    val colors = if (pkg?.id == FiestaCarPackage.CAR_ID) DarkColors else LocalColors.current
+    // FiestaStreet-OS: textos claros sobre a cena do Rocam em tela cheia;
+    // na peca, o fundo e o papel de parede e valem as cores do tema.
+    val full = fiestaRoadWhole()
+    val colors = if (full && pkg?.id == FiestaCarPackage.CAR_ID) DarkColors else LocalColors.current
     CompositionLocalProvider(LocalColors provides colors) {
         BaseRoadView(d, pkg, onClick, modifier, onReady, look, onTires, demoKmh)
     }
@@ -284,6 +288,15 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         """        CarLayersImage(repo, p, frames[frame], paint, widthPx, Modifier, onReady, onShown = { shown = frames.indexOf(it) })
         lights?.invoke(shown)""",
     ),
+    # 2c. HomeCar.kt: aberta com um toque, a estrada e a cena inteira; na
+    #     peca do inicio ela se desfaz no papel de parede (LocalRoadFill).
+    (
+        HOME_CAR_REL,
+        "            HeroTile(d, tile, pkg, onClick = onTap, onReady = onReady)",
+        "            androidx.compose.runtime.CompositionLocalProvider(com.fiestastreetos.fiesta.LocalRoadFill provides progress) {\n"
+        "                HeroTile(d, tile, pkg, onClick = onTap, onReady = onReady)\n"
+        "            }",
+    ),
     # 8. HomeCar.kt + CarSettings.kt: luzes em todos os ângulos e modelos
     #    (decisão do Abraão 22/12/2026; posições medidas no Rocam, aproximadas
     #    nos demais pacotes).
@@ -358,7 +371,7 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "        TileTypes.FIESTA_MINIMAP, TileTypes.FIESTA_FUEL, TileTypes.FIESTA_ANIMALS, TileTypes.FIESTA_INDICATORS,\n"
         "        TileTypes.FIESTA_CLUSTER, TileTypes.FIESTA_GAUGES, TileTypes.FIESTA_GLOW,\n"
         "        TileTypes.FIESTA_CHART, TileTypes.FIESTA_GAUGE_CONFIG, TileTypes.FIESTA_ALERTS, TileTypes.FIESTA_SPEEDOMETER,\n"
-        "        TileTypes.FIESTA_HEADLIGHT)),",
+        "        TileTypes.FIESTA_HEADLIGHT, TileTypes.FIESTA_NAV)),",
     ),
     (
         PANELS_REL,
@@ -523,7 +536,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    const val FIESTA_GAUGE_CONFIG = "fiesta_gauge_config"\n'
         '    const val FIESTA_ALERTS = "fiesta_alerts"\n'
         '    const val FIESTA_SPEEDOMETER = "fiesta_speedometer"\n'
-        '    const val FIESTA_HEADLIGHT = "fiesta_headlight"',
+        '    const val FIESTA_HEADLIGHT = "fiesta_headlight"\n'
+        '    const val FIESTA_NAV = "fiesta_nav"',
     ),
     (
         TILES_REL,
@@ -537,7 +551,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "    TileSpec(TileTypes.FIESTA_GAUGE_CONFIG, R.string.tile_fiesta_gauge_config, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_gauge_config_help),\n"
         "    TileSpec(TileTypes.FIESTA_ALERTS, R.string.tile_fiesta_alerts, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_alerts_help),\n"
         "    TileSpec(TileTypes.FIESTA_SPEEDOMETER, R.string.tile_fiesta_speedometer, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_speedometer_help),\n"
-        "    TileSpec(TileTypes.FIESTA_HEADLIGHT, R.string.tile_fiesta_headlight, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_headlight_help),",
+        "    TileSpec(TileTypes.FIESTA_HEADLIGHT, R.string.tile_fiesta_headlight, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_headlight_help),\n"
+        "    TileSpec(TileTypes.FIESTA_NAV, R.string.tile_fiesta_nav, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_nav_help),",
     ),
     (
         HOME_REL,
@@ -550,7 +565,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "import com.fiestastreetos.fiesta.FiestaChartTile\n"
         "import com.fiestastreetos.fiesta.FiestaConfigGaugeTile\n"
         "import com.fiestastreetos.fiesta.FiestaSpeedometerTile\n"
-        "import com.fiestastreetos.fiesta.FiestaHeadlightTile",
+        "import com.fiestastreetos.fiesta.FiestaHeadlightTile\n"
+        "import com.fiestastreetos.fiesta.FiestaNavTile",
     ),
     (
         HOME_REL,
@@ -563,7 +579,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "        TileTypes.FIESTA_GAUGE_CONFIG -> FiestaConfigGaugeTile(d)\n"
         "        TileTypes.FIESTA_ALERTS -> FiestaAlertsTile(d)\n"
         "        TileTypes.FIESTA_SPEEDOMETER -> FiestaSpeedometerTile(d)\n"
-        "        TileTypes.FIESTA_HEADLIGHT -> FiestaHeadlightTile(d) { actions.onPanel(Panel.Appearance) }",
+        "        TileTypes.FIESTA_HEADLIGHT -> FiestaHeadlightTile(d) { actions.onPanel(Panel.Appearance) }\n"
+        "        TileTypes.FIESTA_NAV -> FiestaNavTile(d)",
     ),
     (
         PANELS_REL,
@@ -576,7 +593,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "    TileTypes.FIESTA_GAUGE_CONFIG -> Icons.tachometer\n"
         "    TileTypes.FIESTA_ALERTS -> Icons.engine\n"
         "    TileTypes.FIESTA_SPEEDOMETER -> Icons.speed\n"
-        "    TileTypes.FIESTA_HEADLIGHT -> Icons.headlight",
+        "    TileTypes.FIESTA_HEADLIGHT -> Icons.headlight\n"
+        "    TileTypes.FIESTA_NAV -> Icons.navigate",
     ),
     (
         STRINGS_REL,
@@ -597,7 +615,10 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_speedometer">Velocímetro</string>\n'
         '    <string name="tile_fiesta_speedometer_help">Arco de 0 a 200 km/h com agulha, zona de atenção e digital.</string>\n'
         '    <string name="tile_fiesta_headlight">Farol</string>\n'
-        '    <string name="tile_fiesta_headlight_help">Farol aceso ou apagado pelo sinal ILL, com alerta andando sem farol.</string>',
+        '    <string name="tile_fiesta_headlight_help">Farol aceso ou apagado pelo sinal ILL, com alerta andando sem farol.</string>\n'
+        '    <string name="tile_fiesta_nav">Navegação</string>\n'
+        '    <string name="tile_fiesta_nav_help">Seta, distância e rua da próxima manobra da rota do mapa.</string>\n'
+        '    <string name="tile_fiesta_nav_none">Sem rota</string>',
     ),
     (
         STRINGS_EN_REL,
@@ -618,7 +639,28 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_speedometer">Speedometer</string>\n'
         '    <string name="tile_fiesta_speedometer_help">0 to 200 km/h arc with needle, attention zone and digital readout.</string>\n'
         '    <string name="tile_fiesta_headlight">Headlights</string>\n'
-        '    <string name="tile_fiesta_headlight_help">Headlights on or off from the ILL signal, with an alert when driving without them.</string>',
+        '    <string name="tile_fiesta_headlight_help">Headlights on or off from the ILL signal, with an alert when driving without them.</string>\n'
+        '    <string name="tile_fiesta_nav">Navigation</string>\n'
+        '    <string name="tile_fiesta_nav_help">Arrow, distance and street of the next turn on the map route.</string>\n'
+        '    <string name="tile_fiesta_nav_none">No route</string>',
+    ),
+
+    # 11b. Peca Navegacao (23/12/2026): usa a seta, os avisos e a manobra do
+    #      cartao da guia, que eram privados de Guide.kt. So abre a visibilidade.
+    (
+        GUIDE_REL,
+        "private fun guideStatus(session: DriveSession): Int? {",
+        "internal fun guideStatus(session: DriveSession): Int? {",
+    ),
+    (
+        GUIDE_REL,
+        "private fun nextManeuver(session: DriveSession, s: GuidanceState): Maneuver =",
+        "internal fun nextManeuver(session: DriveSession, s: GuidanceState): Maneuver =",
+    ),
+    (
+        GUIDE_REL,
+        "private fun ArrowBox(m: Maneuver, side: Dp, radius: Dp = Radius.inner) {",
+        "internal fun ArrowBox(m: Maneuver, side: Dp, radius: Dp = Radius.inner) {",
     ),
 
     # 12. Identidade (20/12/2026): nome FiestaStreet-OS no Sobre, com

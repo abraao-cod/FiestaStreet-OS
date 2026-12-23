@@ -101,7 +101,7 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (23/12/2026 — 1.12.0)
+## Status (23/12/2026 — 1.12.3)
 
 - Rocam refeito em 3D nas medidas reais do sedan 2013/14
   (`carro-rocam/scripts/cena/`): 8 ângulos do giro e a vista da estrada.
@@ -112,8 +112,19 @@ GitHub a cada build.
 - Quatro paisagens em Ajustes → Fiesta: Noite, Neutra, Pôr do sol e Cidade
   neon (`fiesta/FiestaRoadScenery.kt`), todas feitas em código próprio.
 - Balanço da carroceria pela velocidade real (`fiesta/CarSway.kt`,
-  testes em `tests/CarSwayTest.kt`). Outros carros usam a via
+  testes em `tests/CarSwayTest.kt`).
+- Na tela inicial, a estrada se desfaz no papel de parede (sem céu nem margem,
+  asfalto translúcido); com um toque, abre a cena inteira (`LocalRoadFill`).
+  Segue Interface → Cartões: Vidro e Foscos misturam, Sólidos mostra a cena com
+  fundo, e "Quanto aparecem" fecha ou abre o asfalto. Outros carros usam a via
   original, com as luzes por cima.
+- Peça **Navegação** (Adicionar widget → Seu carro): seta, distância, rua e a
+  seguinte, da guia interna do LiteDash (`fiesta/FiestaNavTile.kt`). Sem rota,
+  só "Sem rota": Maps e Waze pelo Zlink não informam nada ao launcher.
+- Com rota interna, a pista do Rocam curva para a próxima manobra: começa a
+  150 m, ângulo real a partir de 60 m, até 55° (`fiesta/RoadBend.kt`, testes em
+  `tests/RoadBendTest.kt`). Sem rota, o desenho é o de sempre.
+- A faixa da simulação respeita a barra de status e, em Ajustes, fica embaixo.
 - Placa padrão Mercosul editável em Ajustes → Fiesta. Fica só no aparelho:
   não colocar placa real no código nem nas imagens (repositório público).
 - Farol e freio acendem em qualquer modelo escolhido, mantendo o Rocam

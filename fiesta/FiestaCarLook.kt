@@ -51,11 +51,14 @@ enum class RoadLandscape(
     val lampEvery: Int,
     /** Sombra nos cantos de cima, sob os textos. */
     val shade: Float,
+    /** Na peça do início: metros de margem que ficam e metros em que ela some. */
+    val vergeM: Float,
+    val vergeFadeM: Float,
 ) {
-    NIGHT("Noite", "", false, 0.17f, 1f, 0f, 4, 0f),
-    NEUTRAL("Neutra", "neutra", false, 0.42f, 0.9f, 0f, 0, 0f),
-    SIERRA("Pôr do sol", "serra", true, 0.80f, 0.45f, 0.72f, 0, 0.42f),
-    NEON("Cidade neon", "neon", true, 0.70f, 0.8f, 0f, 2, 0.25f),
+    NIGHT("Noite", "", false, 0.17f, 1f, 0f, 4, 0f, 0f, 0.5f),
+    NEUTRAL("Neutra", "neutra", false, 0.42f, 0.9f, 0f, 0, 0f, 0f, 0.5f),
+    SIERRA("Pôr do sol", "serra", true, 0.80f, 0.45f, 0.72f, 0, 0.42f, 1.5f, 3.5f),
+    NEON("Cidade neon", "neon", true, 0.70f, 0.8f, 0f, 2, 0.25f, 0.25f, 5f),
 }
 
 /**
