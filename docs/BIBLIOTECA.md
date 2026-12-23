@@ -26,6 +26,7 @@ sinais do LiteDash (`Signal`/`VehicleBus`), sem segunda conexão OBD.
 | **Medidor configurável** (`fiesta_gauge_config`, 1.11.13) | Redline | GPL-3.0 | `ui/components/Gauges.kt` | Arco de um sinal; toque troca, escolha salva |
 | **Alertas** (`fiesta_alerts`, 1.11.13) | Redline / OBD Dashboard | GPL-3.0 / Apache-2.0 | `ui/components/AlertBanner.kt` | Limiares: arrefecimento, voltagem, combustível, RPM |
 | **Velocímetro** (`fiesta_speedometer`, 1.11.14) | RoadOS | MIT | `ArcGaugeView.java` | Arco 0–200 km/h, agulha, marcas a cada 20, zona âmbar ≥100/vermelha ≥140, digital grande; substituiu o de animais na tela pronta (a peça de animais continua na biblioteca) |
+| **Painel Street** (`fiesta_street`, 1.12.10) | Próprio | GPL-3.0 | — | RPM e combustível em barras, marcha provável, velocidade digital e arco 0–180, neon com fundo translúcido |
 | Minimapa neon circular (1.11.9) | PopkaStudio (conceito) sobre mapa LiteDash | MIT / GPL-3.0 | PopkaMaps | Fundo escuro, ruas azuis, rota verde, seta branca heading-up |
 
 ## Minimapa / mapa

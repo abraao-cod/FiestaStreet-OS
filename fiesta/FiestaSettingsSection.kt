@@ -59,6 +59,7 @@ fun FiestaSettingsSection(music: MusicRepository) {
             CameraCard(prefs)
             LandscapeCard(prefs)
             NeonCard(prefs)
+            StreetGaugeCard(prefs)
             RouteLineCard(prefs)
             OverlapCard(prefs)
             FuelLevelCard(prefs)

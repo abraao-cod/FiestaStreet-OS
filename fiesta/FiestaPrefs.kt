@@ -170,6 +170,28 @@ class FiestaPrefs(context: Context) {
         get() = prefs.getInt("gauge_signal_index", 0)
         set(value) = prefs.edit().putInt("gauge_signal_index", value).apply()
 
+    /** Painel Street: fundo, efeitos, cores e trocas de marcha. */
+    var streetBackdrop: StreetBackdrop
+        get() = StreetBackdrop.entries.firstOrNull { it.name == prefs.getString("street_backdrop", null) } ?: StreetBackdrop.HALF
+        set(value) = prefs.edit().putString("street_backdrop", value.name).apply()
+
+    var streetEffects: StreetEffects
+        get() = StreetEffects.entries.firstOrNull { it.name == prefs.getString("street_effects", null) } ?: StreetEffects.FULL
+        set(value) = prefs.edit().putString("street_effects", value.name).apply()
+
+    var streetThemeColors: Boolean
+        get() = prefs.getBoolean("street_theme_colors", false)
+        set(value) = prefs.edit().putBoolean("street_theme_colors", value).apply()
+
+    var streetShifts: List<Int>
+        get() = ShiftPoints.decode(prefs.getString("street_shifts", null))
+        set(value) = prefs.edit().putString("street_shifts", ShiftPoints.encode(value)).apply()
+
+    /** O que [RatioLearner] já contou do câmbio; null = nada. */
+    var streetRatios: String?
+        get() = prefs.getString("street_ratios", null)
+        set(value) = prefs.edit().putString("street_ratios", value).apply()
+
     // ---- Histórico de viagens (uma viagem por linha) ----
 
     private fun encode(t: TripSummary): String = listOf(

@@ -454,7 +454,8 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         "        TileTypes.FIESTA_MINIMAP, TileTypes.FIESTA_FUEL, TileTypes.FIESTA_ANIMALS, TileTypes.FIESTA_INDICATORS,\n"
         "        TileTypes.FIESTA_CLUSTER, TileTypes.FIESTA_GAUGES, TileTypes.FIESTA_GLOW,\n"
         "        TileTypes.FIESTA_CHART, TileTypes.FIESTA_GAUGE_CONFIG, TileTypes.FIESTA_ALERTS, TileTypes.FIESTA_SPEEDOMETER,\n"
-        "        TileTypes.FIESTA_HEADLIGHT, TileTypes.FIESTA_NAV, TileTypes.FIESTA_NEON_MAP)),",
+        "        TileTypes.FIESTA_HEADLIGHT, TileTypes.FIESTA_NAV, TileTypes.FIESTA_NEON_MAP,\n"
+        "        TileTypes.FIESTA_STREET)),",
     ),
     (
         PANELS_REL,
@@ -627,7 +628,8 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         '    const val FIESTA_SPEEDOMETER = "fiesta_speedometer"\n'
         '    const val FIESTA_HEADLIGHT = "fiesta_headlight"\n'
         '    const val FIESTA_NAV = "fiesta_nav"\n'
-        '    const val FIESTA_NEON_MAP = "fiesta_neon_map"',
+        '    const val FIESTA_NEON_MAP = "fiesta_neon_map"\n'
+        '    const val FIESTA_STREET = "fiesta_street"',
     ),
     (
         TILES_REL,
@@ -643,7 +645,8 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         "    TileSpec(TileTypes.FIESTA_SPEEDOMETER, R.string.tile_fiesta_speedometer, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_speedometer_help),\n"
         "    TileSpec(TileTypes.FIESTA_HEADLIGHT, R.string.tile_fiesta_headlight, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_headlight_help),\n"
         "    TileSpec(TileTypes.FIESTA_NAV, R.string.tile_fiesta_nav, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_nav_help),\n"
-        "    TileSpec(TileTypes.FIESTA_NEON_MAP, R.string.tile_fiesta_neon_map, SizeLimits(4, 4), 6 to 6, R.string.tile_fiesta_neon_map_help),",
+        "    TileSpec(TileTypes.FIESTA_NEON_MAP, R.string.tile_fiesta_neon_map, SizeLimits(4, 4), 6 to 6, R.string.tile_fiesta_neon_map_help),\n"
+        "    TileSpec(TileTypes.FIESTA_STREET, R.string.tile_fiesta_street, SizeLimits(4, 3), 6 to 4, R.string.tile_fiesta_street_help),",
     ),
     (
         HOME_REL,
@@ -658,7 +661,8 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         "import com.fiestastreetos.fiesta.FiestaSpeedometerTile\n"
         "import com.fiestastreetos.fiesta.FiestaHeadlightTile\n"
         "import com.fiestastreetos.fiesta.FiestaNavTile\n"
-        "import com.fiestastreetos.fiesta.FiestaNeonMinimapTile",
+        "import com.fiestastreetos.fiesta.FiestaNeonMinimapTile\n"
+        "import com.fiestastreetos.fiesta.FiestaStreetGaugeTile",
     ),
     (
         HOME_REL,
@@ -673,7 +677,8 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         "        TileTypes.FIESTA_SPEEDOMETER -> FiestaSpeedometerTile(d)\n"
         "        TileTypes.FIESTA_HEADLIGHT -> FiestaHeadlightTile(d) { actions.onPanel(Panel.Appearance) }\n"
         "        TileTypes.FIESTA_NAV -> FiestaNavTile(d)\n"
-        "        TileTypes.FIESTA_NEON_MAP -> FiestaNeonMinimapTile(d, p.id)",
+        "        TileTypes.FIESTA_NEON_MAP -> FiestaNeonMinimapTile(d, p.id)\n"
+        "        TileTypes.FIESTA_STREET -> FiestaStreetGaugeTile(d)",
     ),
     (
         PANELS_REL,
@@ -688,7 +693,8 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         "    TileTypes.FIESTA_SPEEDOMETER -> Icons.speed\n"
         "    TileTypes.FIESTA_HEADLIGHT -> Icons.headlight\n"
         "    TileTypes.FIESTA_NAV -> Icons.navigate\n"
-        "    TileTypes.FIESTA_NEON_MAP -> Icons.map",
+        "    TileTypes.FIESTA_NEON_MAP -> Icons.map\n"
+        "    TileTypes.FIESTA_STREET -> Icons.speed",
     ),
     (
         STRINGS_REL,
@@ -714,7 +720,9 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         '    <string name="tile_fiesta_nav_help">Seta, distância e rua da próxima manobra da rota do mapa.</string>\n'
         '    <string name="tile_fiesta_nav_none">Sem rota</string>\n'
         '    <string name="tile_fiesta_neon_map">Minimapa neon</string>\n'
-        '    <string name="tile_fiesta_neon_map_help">Mapa inclinado com a rota em neon, bússola e distância que falta.</string>',
+        '    <string name="tile_fiesta_neon_map_help">Mapa inclinado com a rota em neon, bússola e distância que falta.</string>\n'
+        '    <string name="tile_fiesta_street">Painel Street</string>\n'
+        '    <string name="tile_fiesta_street_help">RPM, combustível, marcha provável e velocidade em neon, com fundo translúcido.</string>',
     ),
     (
         STRINGS_EN_REL,
@@ -740,7 +748,9 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         '    <string name="tile_fiesta_nav_help">Arrow, distance and street of the next turn on the map route.</string>\n'
         '    <string name="tile_fiesta_nav_none">No route</string>\n'
         '    <string name="tile_fiesta_neon_map">Neon minimap</string>\n'
-        '    <string name="tile_fiesta_neon_map_help">Tilted map with a neon route, compass and remaining distance.</string>',
+        '    <string name="tile_fiesta_neon_map_help">Tilted map with a neon route, compass and remaining distance.</string>\n'
+        '    <string name="tile_fiesta_street">Street panel</string>\n'
+        '    <string name="tile_fiesta_street_help">RPM, fuel, likely gear and speed in neon on a translucent background.</string>',
     ),
 
     # 11b. Peca Navegacao (23/12/2026): usa a seta, os avisos e a manobra do

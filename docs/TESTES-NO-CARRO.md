@@ -455,3 +455,20 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 4. Girar em curvas: o mapa gira e a seta aponta para a frente.
 5. Passageiro observando: anotar se engasga com a Estrada atrás.
 6. Organizar a tela: arrastar e mudar o tamanho funciona como nos outros cartões.
+
+## Teste 29 — Painel Street (1.12.10)
+
+1. Parado: Adicionar widget → Seu carro → Painel Street. Colocar por cima da Estrada
+   e do papel de parede: o que está atrás aparece. Repetir num tema claro.
+2. Ajustes → Fiesta → Painel Street: trocar Fundo, Efeitos e Cores e conferir na
+   peça. Fechar e reabrir o app: continua como ficou.
+3. Ligar a simulação: barras, arco, número e marcha mexem; o número treme na troca.
+4. Colocar as suas velocidades de troca. Passageiro observando: a marcha acompanha
+   ao subir e reduz um pouco abaixo da troca, sem ficar piscando.
+5. Sem o adaptador: velocidade pelo GPS, RPM "—", combustível "—" ou "≈" se o nível
+   manual estiver marcado. Com ele: anotar se RPM e combustível aparecem.
+6. Depois de andar nas cinco marchas com o adaptador e a peça na tela, "Marcha pelo
+   giro" vira Aprendida. Esticar uma marcha: o número não muda antes da troca. Em
+   ponto morto, some depois de um segundo e meio. Se errar, tocar em Esquecer.
+7. Passageiro observando: anotar se engasga com a Estrada e o mapa. Se sim, Efeitos
+   em Leve.

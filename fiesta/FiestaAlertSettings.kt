@@ -148,7 +148,7 @@ private fun AlertHeader(icon: ImageVector, color: Color, title: String, on: Bool
 }
 
 @Composable
-private fun SettingLine(title: String, help: String, control: @Composable () -> Unit) {
+internal fun SettingLine(title: String, help: String, control: @Composable () -> Unit) {
     val p = LocalFiestaPalette.current
     VGap(12.dp)
     Box(Modifier.fillMaxWidth().height(1.dp).background(p.border))
@@ -163,7 +163,7 @@ private fun SettingLine(title: String, help: String, control: @Composable () -> 
 }
 
 @Composable
-private fun Stepper(value: Int, unit: String, range: IntRange, step: Int, onChange: (Int) -> Unit) {
+internal fun Stepper(value: Int, unit: String, range: IntRange, step: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         RoundButton("−", value > range.first) { onChange((value - step).coerceIn(range)) }
         FiestaText("$value $unit", size = 18.sp, bold = true, align = TextAlign.Center, maxLines = 1, modifier = Modifier.width(112.dp))

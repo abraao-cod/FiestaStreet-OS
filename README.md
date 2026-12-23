@@ -101,8 +101,15 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (23/12/2026 — 1.12.9)
+## Status (23/12/2026 — 1.12.10)
 
+- Peça **Painel Street** (Adicionar widget → Seu carro): RPM e combustível em
+  barras, marcha provável, velocidade digital e em arco, em neon sobre um fundo
+  translúcido, para pôr por cima de outros cartões (`fiesta/FiestaStreetGauge.kt`,
+  desenho em `fiesta/StreetGaugePainter.kt`). Fundo, efeitos, cores e velocidades
+  de troca em Ajustes → Fiesta. A marcha sai das trocas escolhidas; com giro e
+  velocidade do adaptador, a peça aprende a relação de cada marcha e passa a usá-la
+  (`fiesta/GearGuess.kt`, testes em `tests/GearGuessTest.kt`).
 - Rocam refeito em 3D nas medidas reais do sedan 2013/14
   (`carro-rocam/scripts/cena/`): 8 ângulos do giro e a vista da estrada.
 - Estrada do Rocam (`fiesta/FiestaRoadScene.kt`) com três câmeras (Alta,
@@ -170,7 +177,7 @@ GitHub a cada build.
   não der nenhum dos dois, continuam em "—".
 - O build usa um commit fixo do LiteDash e para se ele não existir.
 - Regras dos alertas testadas em `tests/AlertLogicTest.kt`.
-- **Falta validar no carro:** ver Testes 17 e 23 a 28 em `docs/TESTES-NO-CARRO.md`.
+- **Falta validar no carro:** ver Testes 17 e 23 a 29 em `docs/TESTES-NO-CARRO.md`.
 
 ## Instalar na multimídia (quando o APK existir)
 
