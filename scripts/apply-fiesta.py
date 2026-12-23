@@ -66,6 +66,8 @@ ICONS_REL = "core/ui/src/main/java/com/irvingguerra/litedash/core/ui/Icons.kt"
 DESIGNS_REL = "app/src/main/java/com/irvingguerra/litedash/Designs.kt"
 TEMPLATES_REL = "app/src/main/java/com/irvingguerra/litedash/Templates.kt"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
+WORKSHOP_REL = "app/src/main/java/com/irvingguerra/litedash/Workshop.kt"
+HEALTH_REL = "app/src/main/java/com/irvingguerra/litedash/Health.kt"
 WORKSHOP_ADVANCED_REL = "app/src/main/java/com/irvingguerra/litedash/WorkshopAdvanced.kt"
 SETTINGS_PANEL_REL = "app/src/main/java/com/irvingguerra/litedash/SettingsPanel.kt"
 LOGO_REL = "app/src/main/java/com/irvingguerra/litedash/Logo.kt"
@@ -354,7 +356,14 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
     spin: Boolean = false,
     /** FiestaStreet-OS: luzes sobre o quadro mostrado (índice do giro). */
     lights: (@Composable (frame: Int) -> Unit)? = null,
+    /** FiestaStreet-OS: outras imagens do pacote, na ordem do giro (a vista do alto da Oficina). */
+    view: List<String>? = null,
 ) {""",
+    ),
+    (
+        CAR_IMAGE_REL,
+        "    val frames = remember(p) { spinFrames(p) }",
+        "    val frames = remember(p, view) { view ?: spinFrames(p) }",
     ),
     (
         CAR_IMAGE_REL,
@@ -967,6 +976,20 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
     if (key == null || on == null) return rememberFiestaBrightnessLights(prefs)""",
     ),
 
+    # 15b. O farol lido sem tela, para o aviso valer com outro app na
+    #      frente (1.12.8). Usado por fiesta/FiestaBrightnessLights.kt.
+    (
+        CAR_LIGHTS_REL,
+        "/** Si el ajuste [name] (sin la tabla) suena a los faros. */\n",
+        "/** FiestaStreet-OS: o farol agora; null = sem sinal aprendido nem de fabrica. */\n"
+        "internal fun lightsNow(context: Context, prefs: Preferences): Boolean? {\n"
+        "    val learned = LightsKey.fromStored(prefs.lightsKey)\n"
+        "    if (learned != null) return prefs.lightsOnValue?.let { lightsAreOn(it, learned.read(context)) }\n"
+        "    return factoryLights(context)?.let { (key, on) -> lightsAreOn(on, key.read(context)) }\n"
+        "}\n\n"
+        "/** Si el ajuste [name] (sin la tabla) suena a los faros. */\n",
+    ),
+
     # 16. Modo de simulacao (pedido do Abraao em 22/12/2026): ver
     #     tudo funcionando parado. Fonte SIM no barramento com
     #     prioridade maxima (injeta na fonte, todas as pecas leem
@@ -1326,6 +1349,38 @@ private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
         '    <string name="dashboard_settings">Widget settings</string>\n'
         '    <string name="dashboard_layer">Bring to front or send to back</string>',
     ),
+    # 23. Oficina -> Saude refeita (1.12.8): o carro do alto com luzes e
+    #     pisca-alerta, e os sensores que a pessoa escolhe. Tela em
+    #     fiesta/FiestaWorkshop.kt; a conta da saude e os cartoes de
+    #     sistema continuam os do LiteDash.
+    (
+        WORKSHOP_REL,
+        "import com.irvingguerra.litedash.feature.obd.zoneOf\n",
+        "import com.irvingguerra.litedash.feature.obd.zoneOf\n"
+        "import com.fiestastreetos.fiesta.FiestaAlertMonitor\n"
+        "import com.fiestastreetos.fiesta.FiestaHealth\n",
+    ),
+    (
+        WORKSHOP_REL,
+        "            HealthView(d, report, connected = true, reading,",
+        "            FiestaHealth(d, report, connected = true, reading,",
+    ),
+    (
+        WORKSHOP_REL,
+        "            HealthView(d, report = null, connected = false, onTires = onTires)",
+        "            FiestaHealth(d, report = null, connected = false, onTires = onTires)",
+    ),
+    (HEALTH_REL, "private fun rememberHealth(", "internal fun rememberHealth("),
+    (HEALTH_REL, "private fun SystemTiles(", "internal fun SystemTiles("),
+    # 24. Motor quente: com o alarme configuravel do Fiesta ligado, o aviso do
+    #     LiteDash nao repete. Desligado, volta o original. Bateria e carga
+    #     continuam sempre nele.
+    (
+        WORKSHOP_REL,
+        "    val a = shown?.takeIf { it != dismissed } ?: return",
+        "    val a = shown?.takeIf { it != dismissed } ?: return\n"
+        "    if (a == EngineAlert.HOT && FiestaAlertMonitor.coversHeat) return",
+    ),
 ]
 
 
@@ -1399,8 +1454,21 @@ def main() -> int:
                     return fail(f"caminho inseguro no pacote.b64: {name}")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(zf.read(name))
+        # As 24 posicoes vistas do alto, para a Oficina (1.12.8).
+        top_b64 = repo_root / "carro-rocam" / "alto.b64"
+        if not top_b64.is_file():
+            return fail("carro-rocam/alto.b64 não encontrado (vista do alto da Oficina)")
+        top = base64.b64decode(top_b64.read_text(encoding="utf-8"))
+        with zipfile.ZipFile(io.BytesIO(top)) as zf:
+            names = sorted(zf.namelist())
+            wanted = sorted(f"alto/{i:02d}{suffix}.webp" for i in range(24) for suffix in ("", "-pintura"))
+            if names != wanted:
+                return fail(f"carro-rocam/alto.b64 incompleto: {len(names)} de {len(wanted)} imagens")
+            (assets_dst / "alto").mkdir()
+            for name in names:
+                (assets_dst / name).write_bytes(zf.read(name))
         # O app compara com o instalado e troca o pacote quando muda.
-        (assets_dst / "versao.txt").write_text(hashlib.sha256(raw).hexdigest() + "\n", encoding="utf-8")
+        (assets_dst / "versao.txt").write_text(hashlib.sha256(raw + top).hexdigest() + "\n", encoding="utf-8")
         print(f"apply-fiesta: pacote do Rocam decodificado para {assets_dst}")
     else:
         print("apply-fiesta: AVISO: carro-rocam/pacote.b64 não encontrado; "

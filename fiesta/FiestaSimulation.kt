@@ -38,7 +38,7 @@ import kotlin.math.min
  * Ciclo de ~2 minutos, repetindo: sai do parado, acelera até ~60,
  * depois ~95, freada forte até ~40 (luz de freio forte), para,
  * arranca de novo e para. O arrefecimento sobe de frio até a faixa
- * normal (~92 °C) e, uma vez por ciclo, passa de 110 °C por alguns
+ * normal (~92 °C) e, uma vez por ciclo, passa do alarme por alguns
  * segundos pra testar o banner/som de alerta. O farol simulado fica
  * apagado no começo andando (dispara o "Ligue o farol"), acende no
  * meio do ciclo e apaga no fim.
@@ -80,9 +80,11 @@ private val SPEED_TRACK = listOf(
     65f to 98f, 72f to 40f, 80f to 38f, 90f to 0f, 100f to 0f,
     112f to 45f, 116f to 20f, 120f to 0f,
 )
+/** Pico da curva; ao tocar, vira 2 °C acima do alarme escolhido. */
+private const val PEAK = 112f
 private val COOLANT_TRACK = listOf(
-    0f to 32f, 30f to 70f, 60f to 92f, 90f to 94f, 100f to 112f,
-    106f to 112f, 114f to 94f, 120f to 92f,
+    0f to 32f, 30f to 70f, 60f to 92f, 90f to 94f, 100f to PEAK,
+    114f to PEAK, 119f to 94f, 120f to 92f,
 )
 private const val CYCLE_SECONDS = 120f
 
@@ -110,7 +112,8 @@ fun rememberFiestaSimulation(d: Dependencies) {
             val speed = track(t, SPEED_TRACK)
             val accel = (speed - lastSpeed) * 4f // km/h por segundo
             lastSpeed = speed
-            val coolant = track(t, COOLANT_TRACK)
+            // Passa do alarme escolhido em Ajustes, seja qual for.
+            val coolant = track(t, COOLANT_TRACK).let { if (it <= 94f) it else 94f + (it - 94f) * (FiestaConfig.COOLANT_ALERT_C + 2 - 94f) / (PEAK - 94f) }
             FiestaSimulation.headlights = t in 25f..95f
             val rpm = if (speed < 1f) 850f else min(5200f, 1300f + speed * 27f + max(0f, accel) * 60f)
             val throttle = when {

@@ -11,12 +11,17 @@ import com.irvingguerra.litedash.Daylight
 import com.irvingguerra.litedash.Dependencies
 import com.irvingguerra.litedash.MainActivity
 import com.irvingguerra.litedash.core.vehicle.Signal
+import com.irvingguerra.litedash.core.vehicle.Source
 import java.util.Calendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** Os três alertas com cartão no topo. */
+enum class AlertKind { HEAT, SPEED, HEADLIGHT }
 
 /**
  * Vigia do carro: vive com o PROCESSO, não com a tela. Antes o alerta
@@ -34,6 +39,25 @@ object FiestaAlertMonitor {
         private set
     var coolantC by mutableStateOf<Int?>(null)
         private set
+    /** Subindo, antes do alarme: cartão amarelo, sem som. */
+    var coolantWarming by mutableStateOf(false)
+        private set
+    var speedActive by mutableStateOf(false)
+        private set
+    var speedZone by mutableStateOf(SpeedZone.CITY)
+        private set
+    /** A velocidade do cartão e o limite que ela passou. */
+    var speedKmh by mutableStateOf(0)
+        private set
+    var speedLimit by mutableStateOf(0)
+        private set
+    /** Cartão de exemplo do botão Testar. */
+    var testing by mutableStateOf<AlertKind?>(null)
+        private set
+    val anyCard: Boolean
+        get() = coolantActive || coolantWarming || speedActive || headlightActive || testing != null
+    /** Nosso alarme de temperatura está ligado: o do LiteDash não repete o aviso. */
+    var coversHeat by mutableStateOf(true)
     var headlightActive by mutableStateOf(false)
         private set
     /** O botão da simulação só aparece com o carro parado. */
@@ -42,11 +66,14 @@ object FiestaAlertMonitor {
     var averageKmPerLiter by mutableStateOf<Float?>(null)
         private set
 
-    /** Farol lido pela home (o detector do LiteDash só existe em tela). */
+    /** Farol lido pela home; com outro app na frente, por [fiestaLightsNow]. */
     var headlightsOn: Boolean? = null
 
     private val coolant = CoolantAlarm()
     private val headlight = HeadlightAlarm()
+    private val speedAlarm = SpeedAlarm()
+    private var voice: JarvisVoiceEngine? = null
+    private var testUntil = 0L
     private var realFuel = FuelSession()
     private var simFuel = FuelSession()
     private var wasSimulating = false
@@ -60,6 +87,34 @@ object FiestaAlertMonitor {
     fun muteCoolant() {
         coolant.mute()
         coolantMuted = coolant.muted
+        coolantWarming = coolant.warming
+    }
+
+    fun muteSpeed() {
+        speedAlarm.mute()
+        speedActive = false
+    }
+
+    fun chooseZone(zone: SpeedZone) {
+        speedAlarm.choose(zone)
+        speedZone = zone
+        speedActive = false
+    }
+
+    /** Botão Testar: o cartão, o bipe e a voz como num alerta de verdade. */
+    fun test(kind: AlertKind, prefs: FiestaPrefs) {
+        testing = kind
+        testUntil = SystemClock.elapsedRealtime() + TEST_MS
+        voice?.beep()
+        if (prefs.voiceAlerts) when (kind) {
+            AlertKind.HEAT -> voice?.speak("Teste. Motor quente demais. Encoste e deixe esfriar!")
+            AlertKind.HEADLIGHT -> voice?.speak("Teste. Ligue o farol!")
+            AlertKind.SPEED -> Unit
+        }
+    }
+
+    fun endTest() {
+        testing = null
     }
 
     fun muteHeadlight() {
@@ -74,6 +129,7 @@ object FiestaAlertMonitor {
         val app = context.applicationContext
         val prefs = FiestaPrefs(app)
         val voice = JarvisVoiceEngine(app)
+        this.voice = voice
         // Pede ao OBD o que precisa mesmo sem nenhuma peça na tela.
         d.bus.want(Signal.COOLANT)
         d.bus.want(Signal.SPEED)
@@ -105,11 +161,17 @@ object FiestaAlertMonitor {
         wasSimulating = simulating
         canSimulate = !simulationMustStop(realSpeed, realCoolant)
 
+        if (testing != null && now >= testUntil) testing = null
+
         // Arrefecimento.
+        FiestaConfig.COOLANT_ALERT_C = prefs.coolantAlertC
+        coversHeat = prefs.coolantAlert
+        if (!coversHeat) coolant.clear()
         val temp = if (simulating) d.bus.value(Signal.COOLANT) else realCoolant
-        val sound = coolant.step(temp, now)
+        val sound = if (coversHeat) coolant.step(temp, now) else CoolantAlarm.Sound(beep = false, speak = false)
         coolantActive = coolant.active
         coolantMuted = coolant.muted
+        coolantWarming = coolant.warming
         if (temp != null) coolantC = temp.toInt()
         if (sound.beep) voice.beep()
         if (sound.speak && prefs.voiceAlerts) {
@@ -120,22 +182,31 @@ object FiestaAlertMonitor {
             if (said) coolant.spoken(now)
         }
 
-        // Farol: só com o app à vista, que é quando a leitura está em dia.
-        if (MainActivity.anyVisible) {
-            if (now - nightCheckedAt >= NIGHT_EVERY_MS) {
-                nightCheckedAt = now
-                night = isNight(context)
-            }
-            val ring = headlight.step(
-                headlightsOn, d.bus.value(Signal.SPEED), night || simulating, prefs.headlightWarning, now,
-            )
-            headlightActive = headlight.active
-            // O superaquecimento fala primeiro.
-            if (ring && !coolant.active) {
-                voice.beep()
-                if (prefs.voiceAlerts) voice.speak("Ligue o farol!")
-            }
+        // Farol: com outro app na frente (Android Auto) a tela não atualiza
+        // a leitura; aí ela é lida direto. O GPS para junto com a tela:
+        // nesse caso a velocidade vem do OBD, e sem ela não há aviso.
+        if (!MainActivity.anyVisible) headlightsOn = fiestaLightsNow(context, d.prefs, headlightsOn)
+        if (now - nightCheckedAt >= NIGHT_EVERY_MS) {
+            nightCheckedAt = now
+            night = isNight(context)
         }
+        // Adaptador ligado com o carro mudo guarda a última velocidade: não vale.
+        val speed = d.bus.value(Signal.SPEED).takeUnless { silent && d.bus.source(Signal.SPEED) == Source.OBD }
+        val ring = headlight.step(headlightsOn, speed, night || simulating, prefs.headlightWarning, now)
+        headlightActive = headlight.active
+        // O superaquecimento fala primeiro.
+        if (ring && !coolant.active) {
+            voice.beep()
+            if (prefs.voiceAlerts) voice.speak("Ligue o farol!")
+        }
+
+        // Limite de velocidade: só bipe. Com o motor fervendo, ele espera.
+        val fast = speedAlarm.step(speed, prefs.speedLimitCity, prefs.speedLimitRoad, prefs.speedAlert, now)
+        speedActive = speedAlarm.active
+        speedZone = speedAlarm.zone
+        speedLimit = if (speedZone == SpeedZone.ROAD) prefs.speedLimitRoad else prefs.speedLimitCity
+        if (speedActive && speed != null) speedKmh = speed.roundToInt()
+        if (fast && !coolant.active) voice.beep()
 
         fuel(d, prefs, now, simulating, silent)
     }
@@ -172,6 +243,7 @@ object FiestaAlertMonitor {
         return Calendar.getInstance().get(Calendar.HOUR_OF_DAY).let { it >= 18 || it < 6 }
     }
 
+    private const val TEST_MS = 6_000L
     private const val TICK_MS = 1_000L
     private const val NIGHT_EVERY_MS = 5 * 60_000L
     private const val SIMULATION_MAX_MS = 10 * 60_000L

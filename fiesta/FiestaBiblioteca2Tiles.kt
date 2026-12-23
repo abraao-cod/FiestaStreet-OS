@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -222,6 +223,23 @@ fun FiestaConfigGaugeTile(d: Dependencies) {
     }
 }
 
+private const val VOLTAGE_LOW = 11.8f
+private const val VOLTAGE_HIGH = 15.0f
+
+/** [on] só vale depois de [holdMs] seguidos. */
+@Composable
+private fun rememberHeld(on: Boolean, holdMs: Long): Boolean {
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(on) {
+        held = false
+        if (on) {
+            delay(holdMs)
+            held = true
+        }
+    }
+    return on && held
+}
+
 private data class ThresholdAlert(val severity: Int, val text: String, val color: Color)
 
 /**
@@ -238,18 +256,21 @@ fun FiestaAlertsTile(d: Dependencies) {
     val fuel = d.bus.watch(Signal.FUEL)
     val rpm = d.bus.watch(Signal.RPM)
     val colors = LocalColors.current
+    // Leitura solta não vira alerta; a voltagem ainda cai na partida.
+    val hot = rememberHeld(coolant != null && coolant >= FiestaConfig.COOLANT_WARN_C, 5_000)
+    val voltageOff = rememberHeld(voltage != null && (voltage < VOLTAGE_LOW || voltage > VOLTAGE_HIGH), 10_000)
     val alerts = mutableListOf<ThresholdAlert>()
-    coolant?.let {
+    coolant?.takeIf { hot }?.let {
         when {
-            it > 110f -> alerts += ThresholdAlert(3, "Arrefecimento ${it.roundToInt()}°C — pare e confira", LibRed)
-            it >= 105f -> alerts += ThresholdAlert(2, "Arrefecimento ${it.roundToInt()}°C — atenção", LibAmber)
+            it > FiestaConfig.COOLANT_ALERT_C -> alerts += ThresholdAlert(3, "Arrefecimento ${it.roundToInt()}°C — pare e confira", LibRed)
+            it >= FiestaConfig.COOLANT_WARN_C -> alerts += ThresholdAlert(2, "Arrefecimento ${it.roundToInt()}°C — atenção", LibAmber)
         }
     }
-    voltage?.let {
+    voltage?.takeIf { voltageOff }?.let {
         val v = String.format(Locale("pt", "BR"), "%.1f V", it)
         when {
-            it < 11.8f -> alerts += ThresholdAlert(2, "Voltagem baixa: $v", LibAmber)
-            it > 15.0f -> alerts += ThresholdAlert(2, "Voltagem alta: $v", LibAmber)
+            it < VOLTAGE_LOW -> alerts += ThresholdAlert(2, "Voltagem baixa: $v", LibAmber)
+            it > VOLTAGE_HIGH -> alerts += ThresholdAlert(2, "Voltagem alta: $v", LibAmber)
         }
     }
     fuel?.let {

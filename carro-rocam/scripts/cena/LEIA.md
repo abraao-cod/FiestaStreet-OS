@@ -24,6 +24,13 @@ repositório).
 5. `pacote.py . <repo>/carro-rocam/pacote.b64` (posições em `giro.json`,
    usadas em `FiestaCarModel.kt`).
 
+## Vista do alto (Oficina)
+
+24 posições, com faróis e lanternas acesos. Para i de 00 a 23 e ângulo
+`(270 + 15·i) % 360`: `giro.py <ang> 40 960 $PWD/q<i>.png normal 30 $PWD/q<i>.json`
+e `giro.py <ang> 6 960 $PWD/m<i>.png mascara 30`. Depois
+`alto.py . <repo>` grava `carro-rocam/alto.b64` e `fiesta/FiestaTopFrames.kt`.
+
 ## Paisagens (neutra, serra, neon)
 
 `ceu.py` tem o céu de cada uma; `cena_p.py` é a cena com `PAIS=estudio|serra|cidade`.

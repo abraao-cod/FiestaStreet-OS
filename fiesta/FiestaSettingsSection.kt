@@ -32,7 +32,7 @@ import com.irvingguerra.litedash.feature.dashboard.CardOverlap
 import com.irvingguerra.litedash.feature.music.MusicRepository
 
 /**
- * Ajustes → Fiesta, dentro dos Ajustes nativos: voz, aviso do farol,
+ * Ajustes → Fiesta, dentro dos Ajustes nativos: alertas, aparência,
  * nível manual de combustível, troca de óleo e diagnóstico da música. Essas opções existiam
  * só em telas que nada mais abria. A rolagem é a do painel nativo.
  */
@@ -53,14 +53,14 @@ fun FiestaSettingsSection(music: MusicRepository) {
         val context = LocalContext.current
         val prefs = remember { FiestaPrefs(context) }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AlertsSettings(prefs)
+            FiestaText("Aparência e carro", size = 20.sp, bold = true)
             PlateCard(prefs)
             CameraCard(prefs)
             LandscapeCard(prefs)
             NeonCard(prefs)
             RouteLineCard(prefs)
             OverlapCard(prefs)
-            VoiceCard(prefs)
-            HeadlightCard(prefs)
             FuelLevelCard(prefs)
             OilCard(prefs)
             MusicDiagCard(music)
@@ -194,36 +194,6 @@ private fun RouteLineCard(prefs: FiestaPrefs) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((value, label) in listOf(true to "Ligada", false to "Desligada")) {
                 FiestaButton(label, { FiestaCarLook.setRouteLine(prefs, value) }, Modifier.weight(1f), primary = FiestaCarLook.routeLine == value)
-            }
-        }
-    }
-}
-
-@Composable
-private fun VoiceCard(prefs: FiestaPrefs) {
-    var on by remember { mutableStateOf(prefs.voiceAlerts) }
-    FiestaCard(Modifier.fillMaxWidth()) {
-        FiestaLabel("Voz nos alertas")
-        VGap(4.dp)
-        Hint("Desligada, os alertas continuam com faixa na tela e bipe.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((value, label) in listOf(true to "Ligada", false to "Desligada")) {
-                FiestaButton(label, { on = value; prefs.voiceAlerts = value }, Modifier.weight(1f), primary = on == value)
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeadlightCard(prefs: FiestaPrefs) {
-    var mode by remember { mutableStateOf(prefs.headlightWarning) }
-    FiestaCard(Modifier.fillMaxWidth()) {
-        FiestaLabel("Aviso \"Ligue o farol\"")
-        VGap(4.dp)
-        Hint("Andando com o farol apagado. Em estrada de dia, use Sempre.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (m in HeadlightWarning.entries) {
-                FiestaButton(m.label, { mode = m; prefs.headlightWarning = m }, Modifier.weight(1f), primary = mode == m)
             }
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.irvingguerra.litedash.Preferences
+import com.irvingguerra.litedash.lightsNow
 
 /**
  * Farol detectado pelo brilho da tela (pedido do Abraão em 22/12/2026).
@@ -60,6 +61,18 @@ private fun readScreenBrightness(context: android.content.Context): Int? = try {
     null
 } catch (_: SecurityException) {
     null
+}
+
+/**
+ * O farol agora, sem tela: com o Android Auto na frente a home não
+ * recompõe, e o aviso precisa continuar. As mesmas fontes, na mesma ordem,
+ * de rememberLightsNight. [previous] = o que se sabia (histerese do brilho).
+ */
+internal fun fiestaLightsNow(context: android.content.Context, prefs: Preferences, previous: Boolean?): Boolean? {
+    if (FiestaSimulation.enabled) return FiestaSimulation.headlights
+    lightsNow(context, prefs)?.let { return it }
+    if (prefs.brightnessBySun && prefs.brightnessAllApps && Settings.System.canWrite(context)) return null
+    return fiestaBrightnessLights(readScreenBrightness(context), previous)
 }
 
 /**

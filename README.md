@@ -101,7 +101,7 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (23/12/2026 — 1.12.7)
+## Status (23/12/2026 — 1.12.8)
 
 - Rocam refeito em 3D nas medidas reais do sedan 2013/14
   (`carro-rocam/scripts/cena/`): 8 ângulos do giro e a vista da estrada.
@@ -149,15 +149,25 @@ GitHub a cada build.
 - Farol e freio acendem em qualquer modelo escolhido, mantendo o Rocam
   como nosso carro; posições medidas no Rocam, aproximadas nos demais.
 - Os alertas vivem com o processo do app, não com a tela inicial.
-- **Ajustes → Fiesta** reúne voz, aviso do farol (desligado, só à noite
-  ou sempre), nível manual de combustível e troca de óleo.
+- **Alertas** em Ajustes → Fiesta, cada um com botão Testar: limite de velocidade
+  próprio (um para cidade, outro para estrada, só bipe), temperatura do motor de
+  100 a 115 °C e farol apagado de dia e de noite (`fiesta/FiestaAlertSettings.kt`).
+  Aparecem num cartão no topo, nas cores do tema (`fiesta/FiestaAlertCards.kt`).
+  Leitura solta do adaptador ou pulo do GPS não dispara.
+- **Oficina → Saúde** refeita (`fiesta/FiestaWorkshop.kt`): o carro escolhido gira
+  com o dedo, com faróis e lanternas acesos, e os quatro piscas ligam só com
+  código de falha confirmado. O Rocam aparece do alto, em 24 posições
+  (`carro-rocam/alto.b64`); nos outros, as luzes saem da posição das rodas e são
+  aproximadas. Sensores: tirar, adicionar e arrastar (`fiesta/WorkshopRules.kt`,
+  testes em `tests/WorkshopRulesTest.kt`).
+- **Ajustes → Fiesta** reúne também nível manual de combustível e troca de óleo.
 - A simulação só liga com o carro parado, desliga sozinha se ele andar ou
   esquentar, e não entra no registro de viagens.
 - Consumo médio e autonomia usam o PID 5E ou, sem ele, o MAF. Se o carro
   não der nenhum dos dois, continuam em "—".
 - O build usa um commit fixo do LiteDash e para se ele não existir.
 - Regras dos alertas testadas em `tests/AlertLogicTest.kt`.
-- **Falta validar no carro:** ver Teste 17 em `docs/TESTES-NO-CARRO.md`.
+- **Falta validar no carro:** ver Testes 17 e 23 a 27 em `docs/TESTES-NO-CARRO.md`.
 
 ## Instalar na multimídia (quando o APK existir)
 

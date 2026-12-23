@@ -140,7 +140,7 @@ fun TemperatureCard(car: FiestaCarState, modifier: Modifier = Modifier) {
     val temp = car.coolantTempC
     val (status, color) = when {
         temp == null -> "Sem dados do OBD" to p.textMuted
-        temp >= FiestaConfig.COOLANT_ALERT_C -> "ALERTA: acima de 110 °C" to p.danger
+        temp >= FiestaConfig.COOLANT_ALERT_C -> "ALERTA: acima de ${FiestaConfig.COOLANT_ALERT_C} °C" to p.danger
         temp >= FiestaConfig.COOLANT_WARN_C -> "Atenção: subindo" to p.warn
         temp < 70 -> "Motor ainda frio" to p.jarvis
         else -> "Temperatura normal" to p.ok

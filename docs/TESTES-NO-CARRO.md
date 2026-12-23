@@ -291,14 +291,14 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 
 ## Teste 17 — Alertas, simulação e consumo (1.11.22)
 
-1. Parado, ligar a **Simulação**: no pico (~112 °C) aparece a faixa com
-   bipe e voz. Abrir Ajustes durante o pico: a faixa continua por cima.
-2. Repetir com o Waze na frente: bipe e voz tocam, sem faixa.
-3. "Entendido" cala o som; a faixa fica até esfriar.
+1. Parado, ligar a **Simulação**: no pico (2 °C acima do alarme) aparece o
+   cartão vermelho, com bipe e voz. Abrir Ajustes durante o pico: ele continua por cima.
+2. Repetir com o Waze na frente: bipe e voz tocam, sem cartão.
+3. "Entendido" cala o som; o cartão fica até esfriar.
 4. Passageiro observando: andar com a simulação ligada. Acima de 5 km/h ela
    para sozinha e o botão some.
 5. Ajustes → **Fiesta**: desligar a voz (fica só o bipe) e trocar o aviso do
-   farol entre Desligado, Só à noite e Sempre.
+   farol entre Dia e noite, Só à noite e desligado.
 6. À noite, andando com o farol apagado: até 3 avisos; "Entendido" cala até
    o farol acender.
 7. Anotar no Diagnóstico se o carro responde **MAF** e **5E**: sem os dois,
@@ -416,3 +416,30 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 5. Com Cartões em Vidro ou Foscos: conferir se o texto de baixo não atrapalha.
 6. Ajustes → Fiesta → Cartões sobrepostos → Desligado: arrastar volta a empurrar;
    o que já estava sobreposto continua até ser movido.
+
+## Teste 26 — Alertas novos (1.12.8)
+
+1. Parado, Ajustes → Fiesta → Alertas: tocar em **Testar** nos três. O cartão desce
+   no topo por 6 segundos. Velocidade: só bipe. Temperatura e farol: bipe e voz.
+2. Repetir num tema claro e num escuro: texto legível nos dois.
+3. Mudar os limites, fechar e reabrir o app: continuam como ficaram.
+4. Passageiro observando: 3 segundos acima do limite da cidade, um bipe e o cartão;
+   repete a cada 30 segundos. Baixou, some. "Entendido" cala.
+5. "Estou na estrada": passa a valer o outro limite. Parado 5 minutos, volta para cidade.
+6. De dia, andar com o farol apagado: até três avisos. Acender: some na hora.
+7. Uso normal por alguns dias: anotar qualquer alerta falso, com hora e o que apareceu.
+8. Android Auto na frente com o ELM327 conectado: os bipes continuam, sem cartão.
+
+## Teste 27 — Oficina (1.12.8)
+
+1. Oficina → Saúde com o adaptador ligado: o Rocam aparece do alto, na cor escolhida,
+   com faróis e lanternas acesos. Girar com o dedo: as luzes acompanham e a placa
+   encaixa. Anotar se engasga.
+2. Sem código de falha: "Tudo certo" e nenhum pisca.
+3. Com código confirmado: os piscas piscam juntos, a peça fica marcada e o código
+   aparece embaixo; tocar nele abre a aba de códigos.
+4. Editar: tirar um sensor, adicionar outro e arrastar pela alça para mudar a ordem.
+   Fechar e reabrir o app: continua igual. "Padrão" volta os de fábrica.
+5. Escolher outro carro em Ajustes → Seu carro: ele aparece girando; conferir se as
+   luzes caem no lugar. Sem internet na primeira vez, aparece sem luzes.
+6. Conferir a tela sem o adaptador: carro, "Conecte o adaptador" e sensores com "—".

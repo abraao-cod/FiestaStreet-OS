@@ -28,11 +28,19 @@ object FiestaConfig {
     /** PID OBD-II da tensão da bateria / módulo de controle. */
     const val PID_CONTROL_MODULE_VOLTAGE = 0x42
 
-    /** A partir daqui o Jarvis fica preocupado e o alerta dispara. */
-    const val COOLANT_WARN_C = 105
+    /** Alarme do motor (padrão 110 °C, definido pelo usuário). Muda em Ajustes → Fiesta → Alertas. */
+    @Volatile
+    var COOLANT_ALERT_C = 110
 
-    /** A partir daqui o usuário já considera preocupante (definido por ele). */
-    const val COOLANT_ALERT_C = 110
+    /** O amarelo vem 5 °C antes do alarme. */
+    val COOLANT_WARN_C get() = COOLANT_ALERT_C - 5
+
+    /** Entre estes valores dá para escolher o alarme. */
+    const val COOLANT_ALERT_MIN_C = 100
+    const val COOLANT_ALERT_MAX_C = 115
+
+    /** Motor real nesta temperatura: a simulação para, seja qual for o alarme. */
+    const val SIMULATION_STOP_C = 105
 
     /** Ponto de partida para "crítico" — confirmar no teste real. */
     const val COOLANT_CRITICAL_C = 112

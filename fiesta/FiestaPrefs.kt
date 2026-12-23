@@ -104,11 +104,38 @@ class FiestaPrefs(context: Context) {
         get() = RoadLandscape.entries.firstOrNull { it.name == prefs.getString("road_landscape", null) } ?: RoadLandscape.NIGHT
         set(value) = prefs.edit().putString("road_landscape", value.name).apply()
 
-    /** Quando avisar do farol apagado (padrão: só à noite). */
+    /** Quando avisar do farol apagado (padrão: dia e noite). */
     var headlightWarning: HeadlightWarning
         get() = HeadlightWarning.entries.firstOrNull { it.name == prefs.getString("headlight_warning", null) }
-            ?: HeadlightWarning.NIGHT
+            ?: HeadlightWarning.ALWAYS
         set(value) = prefs.edit().putString("headlight_warning", value.name).apply()
+
+    /** Alarme de temperatura do motor ligado, e em quantos graus. */
+    var coolantAlert: Boolean
+        get() = prefs.getBoolean("coolant_alert", true)
+        set(value) = prefs.edit().putBoolean("coolant_alert", value).apply()
+
+    var coolantAlertC: Int
+        get() = prefs.getInt("coolant_alert_c", 110).coerceIn(FiestaConfig.COOLANT_ALERT_MIN_C, FiestaConfig.COOLANT_ALERT_MAX_C)
+        set(value) = prefs.edit().putInt("coolant_alert_c", value).apply()
+
+    /** Limite de velocidade próprio (só bipe), um para cidade e outro para estrada. */
+    var speedAlert: Boolean
+        get() = prefs.getBoolean("speed_alert", true)
+        set(value) = prefs.edit().putBoolean("speed_alert", value).apply()
+
+    var speedLimitCity: Int
+        get() = prefs.getInt("speed_limit_city", 60)
+        set(value) = prefs.edit().putInt("speed_limit_city", value).apply()
+
+    var speedLimitRoad: Int
+        get() = prefs.getInt("speed_limit_road", 110)
+        set(value) = prefs.edit().putInt("speed_limit_road", value).apply()
+
+    /** Sensores escolhidos na Oficina, na ordem; null = os de fábrica. */
+    var workshopSensors: List<String>?
+        get() = prefs.getString("workshop_sensors", null)?.split(',')?.filter { it.isNotEmpty() }
+        set(value) = prefs.edit().apply { if (value == null) remove("workshop_sensors") else putString("workshop_sensors", value.joinToString(",")) }.apply()
 
     /** Posição da Casa para o minimapa (latitude, longitude). Null = não definida. */
     var homeLatLng: Pair<Double, Double>?
