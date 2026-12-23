@@ -75,6 +75,10 @@ object FiestaCarLook {
         private set
     var routeLine by mutableStateOf(true)
         private set
+    var neonColor by mutableStateOf(NeonColor.GREEN)
+        private set
+    var neonArrows by mutableStateOf(false)
+        private set
     private var loaded = false
 
     fun load(context: Context) {
@@ -85,6 +89,8 @@ object FiestaCarLook {
         camera = prefs.roadCamera
         landscape = prefs.roadLandscape
         routeLine = prefs.routeLine
+        neonColor = prefs.neonColor
+        neonArrows = prefs.neonArrows
     }
 
     fun setPlate(prefs: FiestaPrefs, text: String) {
@@ -106,6 +112,16 @@ object FiestaCarLook {
     fun setRouteLine(prefs: FiestaPrefs, value: Boolean) {
         prefs.routeLine = value
         routeLine = value
+    }
+
+    fun setNeonColor(prefs: FiestaPrefs, value: NeonColor) {
+        prefs.neonColor = value
+        neonColor = value
+    }
+
+    fun setNeonArrows(prefs: FiestaPrefs, value: Boolean) {
+        prefs.neonArrows = value
+        neonArrows = value
     }
 }
 

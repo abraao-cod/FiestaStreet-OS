@@ -373,3 +373,46 @@ pra abrir em grande). A home não muda além da pastilha da 1.11.6.
 5. Sem rota, ou com Maps e Waze no Zlink: nenhuma linha.
 6. Noite e Cidade neon, em tela cheia e andando: quando um poste passa, o
    reflexo corre pela lataria sem nenhum quadrado preto em volta do carro (1.12.5).
+
+## Teste 23 — Nome próprio e música do Android Auto (1.12.6)
+
+1. Instalar por cima: ajustes e tela continuam. Na abertura aparece o logo do
+   FiestaStreet-OS, sem o traço e os pontos do LiteDash.
+2. Em português, abrir Ajustes e as telas de música, mapa e atualização: o nome é
+   FiestaStreet-OS. "LiteDash Connect" continua, porque é outro app.
+3. Ajustes → Sobre: versão 1.12.6 e o crédito ao LiteDash.
+4. Parado, com música tocando pelo Android Auto no Zlink: Ajustes → Fiesta →
+   Diagnóstico da música. Trocar de música uma vez, tocar em Ler agora e mandar
+   uma foto do resultado.
+5. Com o LiteDash Connect no celular, música tocando pelo Zlink: o cartão mostra
+   título, artista e capa. Pausar no celular: o nome continua no cartão.
+6. Sem o Connect e sem nome vindo do Zlink: o cartão não inventa título.
+7. Música de um app da própria central (Spotify, pendrive): o cartão funciona
+   como antes.
+
+## Teste 24 — Minimapa neon (1.12.7)
+
+1. Adicionar widget → Seu carro → Minimapa neon. Do menor ao maior tamanho: nada
+   cortado. Sem rota: só ruas e bússola. Sem GPS: o aviso de localização.
+2. Rota no mapa do app: a linha neon segue a rua, com curva suave, e a distância
+   aparece no alto. Parado, a luz para; andando, corre para a frente.
+3. Ajustes → Fiesta → Rota neon: trocar entre Linha e Setas e entre as cores muda
+   na hora, no minimapa e no asfalto. Fechar e reabrir: a escolha continua.
+4. Virar várias vezes: o anel gira pelo lado curto e o N aponta para o norte.
+5. Passageiro observando: anotar se engasga com o minimapa e a peça Estrada juntos.
+6. Rota do Waze ou Maps pelo Zlink: nenhuma linha.
+7. Ruas reais em volta, no tom da cor escolhida; avenidas mais claras e com brilho,
+   rios e parques visíveis. Conferir se a distância mostrada (umas quadras na
+   cidade, mais longe na estrada) está boa. Repetir sem internet, com o mapa baixado.
+
+## Teste 25 — Cartões sobrepostos (1.12.7)
+
+1. Segurar a tela para organizar e soltar um cartão em cima do outro: o outro não
+   sai do lugar e o solto fica na frente. Fechar e reabrir o app: continua assim.
+2. Tocar num cartão sobreposto e usar o botão das setas: troca quem fica na frente.
+   Tocar de novo no da frente seleciona o de trás, mesmo todo coberto.
+3. Mudar o tamanho por cima de outro cartão: a camada não muda.
+4. Tela cheia: adicionar mais um widget entra no meio, na frente.
+5. Com Cartões em Vidro ou Foscos: conferir se o texto de baixo não atrapalha.
+6. Ajustes → Fiesta → Cartões sobrepostos → Desligado: arrastar volta a empurrar;
+   o que já estava sobreposto continua até ser movido.

@@ -1,12 +1,16 @@
 package com.fiestastreetos.fiesta
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -16,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -23,14 +28,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingguerra.litedash.core.ui.LocalColors
+import com.irvingguerra.litedash.feature.dashboard.CardOverlap
+import com.irvingguerra.litedash.feature.music.MusicRepository
 
 /**
  * Ajustes → Fiesta, dentro dos Ajustes nativos: voz, aviso do farol,
- * nível manual de combustível e troca de óleo. Essas opções existiam
+ * nível manual de combustível, troca de óleo e diagnóstico da música. Essas opções existiam
  * só em telas que nada mais abria. A rolagem é a do painel nativo.
  */
 @Composable
-fun FiestaSettingsSection() {
+fun FiestaSettingsSection(music: MusicRepository) {
     val c = LocalColors.current
     // Cores do tema do LiteDash, claro ou escuro.
     val palette = paletteFor(FiestaThemes.DEFAULT).copy(
@@ -49,11 +56,14 @@ fun FiestaSettingsSection() {
             PlateCard(prefs)
             CameraCard(prefs)
             LandscapeCard(prefs)
+            NeonCard(prefs)
             RouteLineCard(prefs)
+            OverlapCard(prefs)
             VoiceCard(prefs)
             HeadlightCard(prefs)
             FuelLevelCard(prefs)
             OilCard(prefs)
+            MusicDiagCard(music)
         }
     }
 }
@@ -120,6 +130,56 @@ private fun LandscapeCard(prefs: FiestaPrefs) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (l in RoadLandscape.entries) {
                 FiestaButton(l.label, { FiestaCarLook.setLandscape(prefs, l) }, Modifier.weight(1f), primary = FiestaCarLook.landscape == l)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NeonCard(prefs: FiestaPrefs) {
+    val p = LocalFiestaPalette.current
+    FiestaCard(Modifier.fillMaxWidth()) {
+        FiestaLabel("Rota neon")
+        VGap(4.dp)
+        Hint("Peça Minimapa neon (Adicionar widget → Seu carro). A cor vale também para a linha do asfalto. Só com rota do mapa do app.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((value, label) in listOf(false to "Linha", true to "Setas")) {
+                FiestaButton(label, { FiestaCarLook.setNeonArrows(prefs, value) }, Modifier.weight(1f), primary = FiestaCarLook.neonArrows == value)
+            }
+        }
+        VGap(10.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (n in NeonColor.entries) {
+                val on = FiestaCarLook.neonColor == n
+                Column(
+                    Modifier.weight(1f).clickable { FiestaCarLook.setNeonColor(prefs, n) }.padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(if (on) p.text else p.surfaceHigh), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(34.dp).clip(CircleShape).background(n.color))
+                    }
+                    VGap(4.dp)
+                    FiestaText(n.label, size = 13.sp, color = if (on) p.text else p.textMuted, bold = on, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverlapCard(prefs: FiestaPrefs) {
+    var on by remember { mutableStateOf(prefs.cardOverlap) }
+    FiestaCard(Modifier.fillMaxWidth()) {
+        FiestaLabel("Cartões sobrepostos")
+        VGap(4.dp)
+        Hint("Ligado, solte um cartão em cima do outro: ele fica na frente e ninguém sai do lugar. Ao organizar, toque no cartão e use o botão das setas para trocar quem fica na frente; tocar de novo passa para o de trás. Desligado, os outros se afastam.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((value, label) in listOf(true to "Ligado", false to "Desligado")) {
+                FiestaButton(label, {
+                    on = value
+                    prefs.cardOverlap = value
+                    CardOverlap.enabled = value
+                }, Modifier.weight(1f), primary = on == value)
             }
         }
     }

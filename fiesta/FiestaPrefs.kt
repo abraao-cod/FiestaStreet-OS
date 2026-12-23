@@ -85,6 +85,21 @@ class FiestaPrefs(context: Context) {
         get() = prefs.getBoolean("route_line", true)
         set(value) = prefs.edit().putBoolean("route_line", value).apply()
 
+    /** Cor da rota no minimapa neon e no asfalto. */
+    var neonColor: NeonColor
+        get() = NeonColor.entries.firstOrNull { it.name == prefs.getString("neon_color", null) } ?: NeonColor.GREEN
+        set(value) = prefs.edit().putString("neon_color", value.name).apply()
+
+    /** Minimapa neon só com setas, no lugar da linha. */
+    var neonArrows: Boolean
+        get() = prefs.getBoolean("neon_arrows", false)
+        set(value) = prefs.edit().putBoolean("neon_arrows", value).apply()
+
+    /** Um cartão pode ficar em cima do outro na tela inicial. */
+    var cardOverlap: Boolean
+        get() = prefs.getBoolean("card_overlap", true)
+        set(value) = prefs.edit().putBoolean("card_overlap", value).apply()
+
     var roadLandscape: RoadLandscape
         get() = RoadLandscape.entries.firstOrNull { it.name == prefs.getString("road_landscape", null) } ?: RoadLandscape.NIGHT
         set(value) = prefs.edit().putString("road_landscape", value.name).apply()

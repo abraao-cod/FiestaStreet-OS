@@ -101,7 +101,7 @@ via conector (limite de 2.000 arquivos / 16 MiB) e o clone local falhou
 numa checagem de risco de execução, por isso ele é clonado no runner do
 GitHub a cada build.
 
-## Status (23/12/2026 — 1.12.5)
+## Status (23/12/2026 — 1.12.7)
 
 - Rocam refeito em 3D nas medidas reais do sedan 2013/14
   (`carro-rocam/scripts/cena/`): 8 ângulos do giro e a vista da estrada.
@@ -127,6 +127,23 @@ GitHub a cada build.
 - Linha da rota pintada no asfalto, com setas que correm e se acendem perto da
   manobra. Liga e desliga em Ajustes → Fiesta; só com rota do mapa interno.
 - A faixa da simulação respeita a barra de status e, em Ajustes, fica embaixo.
+- Peça **Minimapa neon** (Adicionar widget → Seu carro): mapa inclinado que gira
+  com o carro, rota interna em neon (linha ou setas, cinco cores), bússola e
+  distância que falta (`fiesta/FiestaNeonMinimap.kt`, `fiesta/map/`, testes em
+  `tests/NeonStripTest.kt`). As ruas são reais (OpenStreetMap), no tom da rota:
+  avenidas com brilho, água e parques com cor e só os nomes principais
+  (`fiesta/map/NeonMapPalette.kt`, testes em `tests/NeonMapPaletteTest.kt`). A cor vale também para a linha do asfalto.
+- **Cartões sobrepostos**: um cartão pode ficar em cima do outro, com botão para
+  trocar a camada. Liga e desliga em Ajustes → Fiesta; desligado, vale o empurrar
+  do LiteDash (`fiesta/dashboard/CardOverlap.kt`, testes em `tests/CardOverlapTest.kt`).
+- Nome e logo próprios em todo o app, também nos idiomas baixados e na abertura
+  (`fiesta/FiestaName.kt`, `fiesta/FiestaMark.kt`). O crédito ao LiteDash fica em
+  Ajustes → Sobre, na licença e aqui.
+- Música pelo LiteDash Connect não some mais quando o Zlink avisa "tocando" sem
+  informar o nome (`fiesta/music/PhoneSongRule.kt`).
+- **Diagnóstico da música** em Ajustes → Fiesta: mostra o que o Zlink entrega ao
+  Android. Só lê, nada sai do aparelho (`fiesta/FiestaMusicDiag.kt`, testes em
+  `tests/MusicDiagTest.kt`).
 - Placa padrão Mercosul editável em Ajustes → Fiesta. Fica só no aparelho:
   não colocar placa real no código nem nas imagens (repositório público).
 - Farol e freio acendem em qualquer modelo escolhido, mantendo o Rocam
@@ -160,7 +177,12 @@ sempre com atenção ao trânsito. Não mexer na tela dirigindo.
 
 ## Créditos
 
-- LiteDash, de Irving Guerra — GPL-3.0. Nome e logo do LiteDash não estão
-  incluídos na licença do código.
+- FiestaStreet-OS é uma versão modificada do LiteDash desde 12/2026. As partes
+  próprias (`fiesta/`, `carro-rocam/`, `identidade/`, `scripts/`) são © 2026 Abraão
+  e saem na mesma licença GPL-3.0.
+- LiteDash, © Irving Guerra — GPL-3.0. Nome e logo do LiteDash não estão
+  incluídos na licença do código e não são usados como marca deste app.
+- Mapas offline, idiomas, papéis de parede prontos e modelos de carro do catálogo
+  são baixados dos servidores do LiteDash.
 - Receitas de pressão de pneus de fábrica por OBD derivadas de OBDb (CC BY-SA 4.0).
 - Rádio FM NWD/Hengchen com base em OpenRadioFM (Apache-2.0) e Radio+ (MIT).

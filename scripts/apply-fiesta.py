@@ -32,6 +32,7 @@ import base64
 import hashlib
 import io
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -67,6 +68,48 @@ TEMPLATES_REL = "app/src/main/java/com/irvingguerra/litedash/Templates.kt"
 FIESTA_PKG = "app/src/main/java/com/fiestastreetos/fiesta"
 WORKSHOP_ADVANCED_REL = "app/src/main/java/com/irvingguerra/litedash/WorkshopAdvanced.kt"
 SETTINGS_PANEL_REL = "app/src/main/java/com/irvingguerra/litedash/SettingsPanel.kt"
+LOGO_REL = "app/src/main/java/com/irvingguerra/litedash/Logo.kt"
+TRANSLATIONS_REL = "app/src/main/java/com/irvingguerra/litedash/Translations.kt"
+REPORTS_REL = "app/src/main/java/com/irvingguerra/litedash/Reports.kt"
+TIRES_SETTINGS_REL = "app/src/main/java/com/irvingguerra/litedash/TiresSettings.kt"
+MUSIC_PKG = "feature/music/src/main/java/com/irvingguerra/litedash/feature/music"
+MAP_PKG = "feature/map/src/main/java/com/irvingguerra/litedash/feature/map"
+TILE_SOURCES_REL = f"{MAP_PKG}/TileSources.kt"
+MAP_PROJECTION_REL = f"{MAP_PKG}/MapProjection.kt"
+DASHBOARD_PKG = "feature/dashboard/src/main/java/com/irvingguerra/litedash/feature/dashboard"
+DASHBOARD_REL = f"{DASHBOARD_PKG}/Dashboard.kt"
+DASHBOARD_STATE_REL = f"{DASHBOARD_PKG}/DashboardState.kt"
+DASHBOARD_STRINGS_REL = "feature/dashboard/src/main/res/values/strings.xml"
+DASHBOARD_STRINGS_EN_REL = "feature/dashboard/src/main/res/values-en/strings.xml"
+# Arquivos nossos que moram dentro de modulos do LiteDash.
+MODULE_FILES = [
+    ("music", MUSIC_PKG, ["PhoneSongRule.kt"]),
+    ("map", MAP_PKG, ["NeonStrip.kt", "NeonRoute.kt", "NeonMapPalette.kt"]),
+    ("dashboard", DASHBOARD_PKG, ["CardOverlap.kt"]),
+]
+MUSIC_MODE_REL = f"{MUSIC_PKG}/MusicModeControl.kt"
+
+# Nome nos textos em espanhol e ingles que ja vem no APK. A mesma regra
+# para os idiomas baixados fica em fiesta/FiestaName.kt.
+NAME_KEEP = {"stats_help", "wallpaper_help", "wallpaper_included", "phone_help"}
+NAME_PHRASES = {
+    "wallpaper_included": [("Fondos de LiteDash", "Fondos listos"),
+                           ("LiteDash wallpapers", "Ready-made wallpapers")],
+    "wallpaper_help": [("Uno de los fondos de LiteDash", "Uno de los fondos listos"),
+                       ("A LiteDash wallpaper", "A ready-made wallpaper")],
+    "phone_help": [("Tu cuenta de LiteDash", "Tu cuenta"),
+                   ("Your LiteDash account", "Your account")],
+}
+STRING_RE = re.compile(r'(<string name="([a-z0-9_]+)"[^>]*>)(.*?)(</string>)', re.S)
+
+
+def rename_text(key: str, text: str) -> str:
+    """O texto do recurso com o nome FiestaStreet-OS (ver FiestaName.kt)."""
+    if key in NAME_KEEP:
+        for old, new in NAME_PHRASES.get(key, []):
+            text = text.replace(old, new)
+        return text
+    return re.sub(r"LiteDash(?! Connect)", "FiestaStreet-OS", text)
 MARKER = "FiestaStreet-OS: ajuste pequeno sobre a home original"
 
 # (âncora exata no Home.kt, substituição) — cada âncora deve ocorrer 1 vez.
@@ -267,7 +310,38 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         route = session?.route?.points,
         routeDone = session?.state?.let { it.point + it.fraction } ?: 0f,
     )
-}""",
+}
+
+/** FiestaStreet-OS: o mapa do minimapa neon (1.12.7). O mesmo mapa vivo, com
+ * a câmera inclinada da guia; [neon] diz a cor e se são setas. Sem guia, só
+ * as ruas. */
+@Composable
+internal fun FiestaNeonMap(d: Dependencies, tileId: String, neon: NeonRoute, modifier: Modifier = Modifier) {
+    val look = remember {
+        MapLook(
+            orientation = MapOrientation.HEADING,
+            style = MapStyle.DARK,
+            palette = MapPalettes.CUSTOM,
+            custom = 0x0B1E3A,
+        )
+    }
+    KeepTripRunning(d.trip)
+    val store = rememberTileStore(d, look, LocalColors.current.dark, tileId, neonColor = neon.color)
+    val position = d.trip.position ?: return
+    val session = Driving.session
+    val s = session?.state
+    val onRoute = s != null && !s.offRoute
+    MapCanvas(
+        store, if (onRoute) s!!.lat else position.latitude, if (onRoute) s!!.lon else position.longitude,
+        if (session != null) youBearing(d, session, s) else d.trip.bearing,
+        d.bus.watch(Signal.SPEED), look, modifier, sharedMapCamera(tileId),
+        active = !LocalHomeCovered.current, focus = NEON_FOCUS, interactive = false, navigation = true,
+        route = session?.route?.points, routeDone = s?.let { it.point + it.fraction } ?: 0f, neonRoute = neon,
+    )
+}
+
+/** O carro um pouco abaixo do meio do círculo. */
+private val NEON_FOCUS = Rect(0f, 0f, 1f, 0.86f)""",
     ),
     # 7. CarImage.kt: camada de luzes sobre o giro (qualquer ângulo), sem
     #    o módulo do carro conhecer o Fiesta: quem chama passa o desenho.
@@ -371,7 +445,7 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "        TileTypes.FIESTA_MINIMAP, TileTypes.FIESTA_FUEL, TileTypes.FIESTA_ANIMALS, TileTypes.FIESTA_INDICATORS,\n"
         "        TileTypes.FIESTA_CLUSTER, TileTypes.FIESTA_GAUGES, TileTypes.FIESTA_GLOW,\n"
         "        TileTypes.FIESTA_CHART, TileTypes.FIESTA_GAUGE_CONFIG, TileTypes.FIESTA_ALERTS, TileTypes.FIESTA_SPEEDOMETER,\n"
-        "        TileTypes.FIESTA_HEADLIGHT, TileTypes.FIESTA_NAV)),",
+        "        TileTypes.FIESTA_HEADLIGHT, TileTypes.FIESTA_NAV, TileTypes.FIESTA_NEON_MAP)),",
     ),
     (
         PANELS_REL,
@@ -437,7 +511,10 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
     (
         MAP_REL,
         "    val palette = if (realRoadDp > 0f) (if (darkTiles) MapPalette.CAR_NIGHT else MapPalette.CAR_DAY) else look.colors(themeDark, ui)",
-        "    val palette = if (realRoadDp > 0f) (if (darkTiles) MapPalette.CAR_NIGHT else MapPalette.CAR_DAY)\n"
+        "    // FiestaStreet-OS: o minimapa neon tem o mapa no tom da rota.\n"
+        "    val neonPalette = remember(neonColor) { neonColor?.let(MapPalette::neon) }\n"
+        "    val palette = if (neonPalette != null) neonPalette\n"
+        "        else if (realRoadDp > 0f) (if (darkTiles) MapPalette.CAR_NIGHT else MapPalette.CAR_DAY)\n"
         "        // FiestaStreet-OS: marcador do minimapa neon (ver FiestaLiveMapCircle).\n"
         "        else if (look.custom == 0x0B1E3A) MapPalette.NEON_FIESTA\n"
         "        else look.colors(themeDark, ui)",
@@ -452,12 +529,14 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "            roads = argb(0xFF2A5A8A, 0xFF22486E, 0xFF1D3A5F, 0xFF16293F, 0xFF122233),\n"
         "            label = 0xFF9FB6CC.toInt(), halo = 0xFF05070A.toInt(),\n"
         "        )\n\n"
+        "        /** O minimapa neon no tom de [color] (ver NeonMapPalette.kt). */\n"
+        "        fun neon(color: Int) = NeonMapPalette.of(color)\n\n"
         "        /** La de fábrica de noche ([dark]) o de día. */",
     ),
     (
         MAP_CANVAS_REL,
         "                onDrawBehind { frame.draw(this, store, accent, youMarker, focus, dark, flow.floatValue) }",
-        "                onDrawBehind { frame.draw(this, store, accent, youMarker, focus, dark, flow.floatValue, neon = look.custom == 0x0B1E3A) }",
+        "                onDrawBehind { frame.draw(this, store, accent, youMarker, focus, dark, flow.floatValue, neon = look.custom == 0x0B1E3A, neonRoute = neonRoute) }",
     ),
     (
         MAP_FRAME_REL,
@@ -467,7 +546,7 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
     ) = with(scope) {""",
         """    fun draw(
         scope: DrawScope, store: TileStore, accent: Color, marker: ImageBitmap? = null, focus: Rect? = null,
-        dark: Boolean = true, flow: Float = 0f, neon: Boolean = false,
+        dark: Boolean = true, flow: Float = 0f, neon: Boolean = false, neonRoute: NeonRoute? = null,
     ) = with(scope) {""",
     ),
     (
@@ -537,7 +616,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    const val FIESTA_ALERTS = "fiesta_alerts"\n'
         '    const val FIESTA_SPEEDOMETER = "fiesta_speedometer"\n'
         '    const val FIESTA_HEADLIGHT = "fiesta_headlight"\n'
-        '    const val FIESTA_NAV = "fiesta_nav"',
+        '    const val FIESTA_NAV = "fiesta_nav"\n'
+        '    const val FIESTA_NEON_MAP = "fiesta_neon_map"',
     ),
     (
         TILES_REL,
@@ -552,7 +632,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "    TileSpec(TileTypes.FIESTA_ALERTS, R.string.tile_fiesta_alerts, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_alerts_help),\n"
         "    TileSpec(TileTypes.FIESTA_SPEEDOMETER, R.string.tile_fiesta_speedometer, SizeLimits(4, 4), 6 to 4, R.string.tile_fiesta_speedometer_help),\n"
         "    TileSpec(TileTypes.FIESTA_HEADLIGHT, R.string.tile_fiesta_headlight, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_headlight_help),\n"
-        "    TileSpec(TileTypes.FIESTA_NAV, R.string.tile_fiesta_nav, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_nav_help),",
+        "    TileSpec(TileTypes.FIESTA_NAV, R.string.tile_fiesta_nav, SizeLimits(4, 2), 6 to 2, R.string.tile_fiesta_nav_help),\n"
+        "    TileSpec(TileTypes.FIESTA_NEON_MAP, R.string.tile_fiesta_neon_map, SizeLimits(4, 4), 6 to 6, R.string.tile_fiesta_neon_map_help),",
     ),
     (
         HOME_REL,
@@ -566,7 +647,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "import com.fiestastreetos.fiesta.FiestaConfigGaugeTile\n"
         "import com.fiestastreetos.fiesta.FiestaSpeedometerTile\n"
         "import com.fiestastreetos.fiesta.FiestaHeadlightTile\n"
-        "import com.fiestastreetos.fiesta.FiestaNavTile",
+        "import com.fiestastreetos.fiesta.FiestaNavTile\n"
+        "import com.fiestastreetos.fiesta.FiestaNeonMinimapTile",
     ),
     (
         HOME_REL,
@@ -580,7 +662,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "        TileTypes.FIESTA_ALERTS -> FiestaAlertsTile(d)\n"
         "        TileTypes.FIESTA_SPEEDOMETER -> FiestaSpeedometerTile(d)\n"
         "        TileTypes.FIESTA_HEADLIGHT -> FiestaHeadlightTile(d) { actions.onPanel(Panel.Appearance) }\n"
-        "        TileTypes.FIESTA_NAV -> FiestaNavTile(d)",
+        "        TileTypes.FIESTA_NAV -> FiestaNavTile(d)\n"
+        "        TileTypes.FIESTA_NEON_MAP -> FiestaNeonMinimapTile(d, p.id)",
     ),
     (
         PANELS_REL,
@@ -594,7 +677,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         "    TileTypes.FIESTA_ALERTS -> Icons.engine\n"
         "    TileTypes.FIESTA_SPEEDOMETER -> Icons.speed\n"
         "    TileTypes.FIESTA_HEADLIGHT -> Icons.headlight\n"
-        "    TileTypes.FIESTA_NAV -> Icons.navigate",
+        "    TileTypes.FIESTA_NAV -> Icons.navigate\n"
+        "    TileTypes.FIESTA_NEON_MAP -> Icons.map",
     ),
     (
         STRINGS_REL,
@@ -618,7 +702,9 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_headlight_help">Farol aceso ou apagado pelo sinal ILL, com alerta andando sem farol.</string>\n'
         '    <string name="tile_fiesta_nav">Navegação</string>\n'
         '    <string name="tile_fiesta_nav_help">Seta, distância e rua da próxima manobra da rota do mapa.</string>\n'
-        '    <string name="tile_fiesta_nav_none">Sem rota</string>',
+        '    <string name="tile_fiesta_nav_none">Sem rota</string>\n'
+        '    <string name="tile_fiesta_neon_map">Minimapa neon</string>\n'
+        '    <string name="tile_fiesta_neon_map_help">Mapa inclinado com a rota em neon, bússola e distância que falta.</string>',
     ),
     (
         STRINGS_EN_REL,
@@ -642,7 +728,9 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="tile_fiesta_headlight_help">Headlights on or off from the ILL signal, with an alert when driving without them.</string>\n'
         '    <string name="tile_fiesta_nav">Navigation</string>\n'
         '    <string name="tile_fiesta_nav_help">Arrow, distance and street of the next turn on the map route.</string>\n'
-        '    <string name="tile_fiesta_nav_none">No route</string>',
+        '    <string name="tile_fiesta_nav_none">No route</string>\n'
+        '    <string name="tile_fiesta_neon_map">Neon minimap</string>\n'
+        '    <string name="tile_fiesta_neon_map_help">Tilted map with a neon route, compass and remaining distance.</string>',
     ),
 
     # 11b. Peca Navegacao (23/12/2026): usa a seta, os avisos e a manobra do
@@ -671,7 +759,8 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         SYSTEM_SETTINGS_REL,
         '                Label("LiteDash ${BuildConfig.VERSION_NAME}", Typography.title.copy(fontSize = 30.sp), maxLines = 1)',
         '                Label("FiestaStreet-OS ${BuildConfig.VERSION_NAME}", Typography.title.copy(fontSize = 30.sp), maxLines = 1)\n'
-        '                Label("Base LiteDash (GPL-3.0)", Typography.small, c.textMuted)',
+        '                Label("Baseado no LiteDash, de Irving Guerra (GPL-3.0)", Typography.small, c.textMuted)\n'
+        '                Label("Versão modificada. Partes próprias © 2026 Abraão", Typography.small, c.textMuted)',
     ),
 
     # 13. Tela inicial pronta "Fiesta" (20/12/2026): o Abraão não viu
@@ -953,7 +1042,7 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         SETTINGS_PANEL_REL,
         "                        SettingsSection.CAR -> CarSettings(d)\n",
         "                        SettingsSection.CAR -> CarSettings(d)\n"
-        "                        SettingsSection.FIESTA -> FiestaSettingsSection()\n",
+        "                        SettingsSection.FIESTA -> FiestaSettingsSection(d.music)\n",
     ),
     (
         STRINGS_HOME_REL,
@@ -966,6 +1055,277 @@ fun FiestaLiveMapCircle(d: Dependencies, tileId: String?, modifier: Modifier = M
         '    <string name="fiesta_settings">Fiesta</string>\n</resources>',
     ),
 
+
+    # 19. Nome e marca proprios (1.12.6): idiomas baixados, logo da
+    #     abertura e do widget de imagem, e cabecalho dos relatorios.
+    (
+        TRANSLATIONS_REL,
+        "            pack.text(getResourceEntryName(id), en.toString()) ?: en",
+        "            val key = getResourceEntryName(id)\n"
+        "            pack.text(key, en.toString())?.let { com.fiestastreetos.fiesta.FiestaName.text(key, it) } ?: en",
+    ),
+    (
+        LOGO_REL,
+        "            loaded.loaded && placeholder -> MorseMark(Modifier.fillMaxWidth(0.5f).aspectRatio(MORSE_ASPECT))",
+        "            loaded.loaded && placeholder -> com.fiestastreetos.fiesta.FiestaMark(Modifier.fillMaxSize(0.8f))",
+    ),
+    (
+        LOGO_REL,
+        "            logo.loaded -> MorseMarkIntro({ time.value }, Modifier.fillMaxWidth(0.33f).aspectRatio(MORSE_ASPECT))",
+        "            logo.loaded -> com.fiestastreetos.fiesta.FiestaMark(Modifier.fillMaxSize(0.6f)) { time.value / MORSE_INTRO_MS }",
+    ),
+    (
+        REPORTS_REL,
+        'appendLine("LiteDash ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${BuildConfig.CHANNEL}")',
+        'appendLine("FiestaStreet-OS ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${BuildConfig.CHANNEL} · modificado, base LiteDash 1.11.3")',
+    ),
+    (
+        TIRES_SETTINGS_REL,
+        'val text = "LiteDash ${BuildConfig.VERSION_NAME}',
+        'val text = "FiestaStreet-OS ${BuildConfig.VERSION_NAME}',
+    ),
+
+    # 20. Musica do celular (LiteDash Connect) com o Zlink tocando sem
+    #     informar o nome (1.12.6). Regra em fiesta/music/PhoneSongRule.kt.
+    (
+        MUSIC_MODE_REL,
+        "            if (app != null && app != bluetoothApp()) return null",
+        "            if (!PhoneSongRule.chosenAllows(app, bluetoothApp(), app != null && isProjection?.invoke(app) == true)) return null",
+    ),
+    (
+        MUSIC_MODE_REL,
+        "            s.takeIf { local?.playbackState?.state != PlaybackState.STATE_PLAYING && (s.playing || local == null) }",
+        "            s.takeIf {\n"
+        "                PhoneSongRule.show(\n"
+        "                    s.playing,\n"
+        "                    local?.let { c ->\n"
+        "                        PhoneSongRule.Local(\n"
+        "                            playing = c.playbackState?.state == PlaybackState.STATE_PLAYING,\n"
+        "                            titled = c.metadata.text(MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE).isNotEmpty(),\n"
+        "                            projection = isProjection?.invoke(c.packageName) == true,\n"
+        "                        )\n"
+        "                    },\n"
+        "                )\n"
+        "            }",
+    ),
+    (
+        MUSIC_MODE_REL,
+        "import android.media.session.PlaybackState\n",
+        "import android.media.MediaMetadata\nimport android.media.session.PlaybackState\n",
+    ),
+
+    # 21. Minimapa neon (1.12.7): a rota em neon no mapa inclinado. Desenho
+    #     em fiesta/map/. Os outros mapas nao mudam (neonRoute = null).
+    (
+        MAP_REL,
+        "import com.irvingguerra.litedash.feature.map.NamedRegion\n",
+        "import com.irvingguerra.litedash.feature.map.NamedRegion\n"
+        "import com.irvingguerra.litedash.feature.map.NeonRoute\n",
+    ),
+    (
+        MAP_CANVAS_REL,
+        "    routeWidth: Dp? = null,\n",
+        "    routeWidth: Dp? = null,\n"
+        "    /** FiestaStreet-OS: a rota em neon do minimapa; null = a de sempre. */\n"
+        "    neonRoute: NeonRoute? = null,\n",
+    ),
+    (
+        MAP_CANVAS_REL,
+        "    val flowing = route != null && routeWidth == null && active && look.flow && canFlow\n",
+        "    // FiestaStreet-OS: o neon para com o carro parado.\n"
+        "    val flowing = route != null && routeWidth == null && active && look.flow && canFlow &&\n"
+        "        (neonRoute == null || (kmh ?: 0f) >= CREEP_KMH)\n",
+    ),
+    (
+        MAP_CANVAS_REL,
+        "        if (!navFollow) null\n",
+        "        if (!navFollow) null\n"
+        "        // FiestaStreet-OS: o minimapa neon ve mais longe que a guia.\n"
+        "        else if (neonRoute != null) NeonCamera.zoom(kmh) to 1f\n",
+    ),
+    (
+        MAP_CANVAS_REL,
+        "        if (focus == null) Attribution(credits, ",
+        "        // FiestaStreet-OS: no circulo sairiam cortados; o minimapa neon escreve os seus.\n"
+        "        if (neonRoute != null) Unit\n"
+        "        else if (focus == null) Attribution(credits, ",
+    ),
+    (
+        MAP_PROJECTION_REL,
+        "    /** Arriba de esta línea no hay mapa que pedir: [edge] dentro de la vista (plano, la orilla de arriba). */\n",
+        "    /** FiestaStreet-OS: quanto o chao diminui por px de distancia e quanto esta deitado (1 = plano). */\n"
+        "    var shrink = 0f\n"
+        "        private set\n"
+        "    var lean = 1f\n"
+        "        private set\n\n"
+        "    /** Arriba de esta línea no hay mapa que pedir: [edge] dentro de la vista (plano, la orilla de arriba). */\n",
+    ),
+    (
+        MAP_PROJECTION_REL,
+        "            edge = atY - far * c / (1f + far * s / camera)\n",
+        "            edge = atY - far * c / (1f + far * s / camera)\n"
+        "            shrink = s / camera\n"
+        "            lean = c\n",
+    ),
+    (
+        MAP_PROJECTION_REL,
+        "            rotate.copyInto(values)\n",
+        "            rotate.copyInto(values)\n"
+        "            shrink = 0f\n"
+        "            lean = 1f\n",
+    ),
+    (
+        MAP_FRAME_REL,
+        "    private val routeAhead = Segments()\n",
+        "    private val routeAhead = Segments()\n"
+        "    private val neonPainter = NeonPainter()\n",
+    ),
+    (
+        MAP_FRAME_REL,
+        "        if (routeWide <= 0f && routeAhead.size + routeBehind.size > 0) drawIntoCanvas {\n",
+        "        if (neonRoute != null) drawIntoCanvas {\n"
+        "            neonPainter.draw(\n"
+        "                it.nativeCanvas, routeAhead.points, routeAhead.size, atX, atY, projection.shrink, projection.lean,\n"
+        "                minOf(size.width, size.height), neonRoute, flow.coerceIn(0f, 1f),\n"
+        "            )\n"
+        "        } else if (routeWide <= 0f && routeAhead.size + routeBehind.size > 0) drawIntoCanvas {\n",
+    ),
+
+    # 21b. As ruas reais no tom do neon: avenidas com brilho, agua e parques
+    #      com cor e so os nomes principais. Outras paletas: glow = null.
+    (
+        MAP_PALETTE_REL,
+        "    val label: Int,\n    val halo: Int,\n) {\n",
+        "    val label: Int,\n    val halo: Int,\n"
+        "    /** FiestaStreet-OS: brilho das avenidas, de fora para dentro; null = sem brilho. */\n"
+        "    val glow: IntArray? = null,\n) {\n",
+    ),
+    (
+        MAP_PALETTE_REL,
+        "private fun hueSat(rgb: Int): Pair<Float, Float> {\n",
+        "internal fun hueSat(rgb: Int): Pair<Float, Float> {\n",
+    ),
+    (
+        MAP_PALETTE_REL,
+        "private fun tone(h: Float, s: Float, lum: Double): Int {\n",
+        "internal fun tone(h: Float, s: Float, lum: Double): Int {\n",
+    ),
+    (
+        MAP_REL,
+        "    d: Dependencies?, look: MapLook, themeDark: Boolean, shareKey: String? = null, realRoadDp: Float = 0f,\n): TileStore {\n",
+        "    d: Dependencies?, look: MapLook, themeDark: Boolean, shareKey: String? = null, realRoadDp: Float = 0f,\n"
+        "    neonColor: Int? = null,\n): TileStore {\n",
+    ),
+    (
+        TILE_SOURCES_REL,
+        "            if (near) names.put(origin, TileNames(it.extent, it.names))\n",
+        "            if (near) names.put(origin, TileNames(it.extent, if (palette.glow == null) it.names else NeonMapPalette.mainNames(it.names)))\n",
+    ),
+    (
+        TILE_SOURCES_REL,
+        "        for (tier in tiers) lines(t.roads[tier.ordinal], ROAD_WIDTH[tier.ordinal] + CASING, palette.casings[tier.ordinal])\n",
+        "        // FiestaStreet-OS: o brilho das avenidas, por baixo de todas as ruas.\n"
+        "        palette.glow?.forEachIndexed { i, color ->\n"
+        "            for (tier in tiers) if (tier.ordinal <= RoadTier.SECONDARY.ordinal) {\n"
+        "                lines(t.roads[tier.ordinal], ROAD_WIDTH[tier.ordinal] + NeonMapPalette.SPREAD[i], color)\n"
+        "            }\n"
+        "        }\n"
+        "        for (tier in tiers) lines(t.roads[tier.ordinal], ROAD_WIDTH[tier.ordinal] + CASING, palette.casings[tier.ordinal])\n",
+    ),
+
+    # 22. Cartoes sobrepostos (1.12.7). Regras em
+    #     fiesta/dashboard/CardOverlap.kt; desligado, vale o empurrar original.
+    (
+        MODEL_REL,
+        "    val placed = mutableListOf<Tile>()\n    for (t in this) {\n        val m = limits(t.type)\n",
+        "    val placed = mutableListOf<Tile>()\n"
+        "    // FiestaStreet-OS: quem ja estava sobreposto continua.\n"
+        "    val overlaps = SavedOverlaps(this)\n"
+        "    for (t in this) {\n        val m = limits(t.type)\n",
+    ),
+    (
+        MODEL_REL,
+        "        val spot = if (placed.fits(inside, c)) inside else\n",
+        "        val spot = if (placed.fits(inside, c) || overlaps.allows(inside, placed)) inside else\n",
+    ),
+    (
+        DASHBOARD_STATE_REL,
+        "        val kept = tiles.filter { h -> hidden(h.type) && newShown.none { it.overlaps(h) } }\n",
+        "        // FiestaStreet-OS: com cartoes sobrepostos, os escondidos ficam atras.\n"
+        "        if (CardOverlap.enabled) return change(tiles.filter { hidden(it.type) } + newShown)\n"
+        "        val kept = tiles.filter { h -> hidden(h.type) && newShown.none { it.overlaps(h) } }\n",
+    ),
+    (
+        DASHBOARD_STATE_REL,
+        "            changeShown(shown + Tile(id, type, spot.first, spot.second, width, height, data))\n"
+        "            return true\n        }\n        return false\n",
+        "            changeShown(shown + Tile(id, type, spot.first, spot.second, width, height, data))\n"
+        "            return true\n        }\n"
+        "        // FiestaStreet-OS: sem lugar livre, entra na frente dos outros.\n"
+        "        if (CardOverlap.enabled && limits.minWidth <= c.columns && limits.minHeight <= c.rows) {\n"
+        "            val (width, height) = limits.clamp(size.first, size.second, c.columns, c.rows)\n"
+        "            val (col, row) = CardOverlap.center(width, height, c)\n"
+        "            val id = \"$type-${System.currentTimeMillis().toString(36)}\"\n"
+        "            changeShown(shown + Tile(id, type, col, row, width, height, data))\n"
+        "            return true\n        }\n        return false\n",
+    ),
+    (
+        DASHBOARD_REL,
+        "import androidx.compose.ui.layout.layout\n",
+        "import androidx.compose.ui.layout.layout\nimport androidx.compose.ui.zIndex\n",
+    ),
+    (
+        DASHBOARD_REL,
+        "derivedStateOf { preview?.let { tiles.arrange(it, grid) } } }",
+        "derivedStateOf { preview?.let { if (CardOverlap.enabled) CardOverlap.place(tiles, it, grid, drag?.resizing == true) else tiles.arrange(it, grid) } } }",
+    ),
+    (
+        DASHBOARD_REL,
+        "        val ordered = remember(tiles) { tiles.sortedBy { if (it.type == TileTypes.CAR) 0 else 1 } }\n",
+        "        val ordered = remember(tiles) { CardOverlap.drawOrder(tiles) }\n",
+    ),
+    (
+        DASHBOARD_REL,
+        "                Modifier\n                    .offset { if (drag != null) moving else target }\n",
+        "                Modifier\n"
+        "                    // FiestaStreet-OS: o que se arruma vem para a frente, com os botoes a mao.\n"
+        "                    .zIndex(if (editing && (a != null || chosen)) 1f else 0f)\n"
+        "                    .offset { if (drag != null) moving else target }\n",
+    ),
+    (
+        DASHBOARD_REL,
+        "                            .pointerInput(p.id) { detectTapGestures(onTap = { selected = if (selected == p.id) null else p.id }) }\n",
+        "                            .pointerInput(p.id, tiles) { detectTapGestures(onTap = { selected = if (selected == p.id) CardOverlap.below(tiles, p.id) else p.id }) }\n",
+    ),
+    (
+        DASHBOARD_REL,
+        "                        label = stringResource(R.string.dashboard_settings),\n                    )\n",
+        "                        label = stringResource(R.string.dashboard_settings),\n                    )\n"
+        "                    // FiestaStreet-OS: troca quem fica na frente; solta o cartao para se ver o resultado.\n"
+        "                    if (chosen && CardOverlap.touchesAny(tiles, p)) IconButton(\n"
+        "                        Icons.swap,\n"
+        "                        onClick = { selected = null; onChange(CardOverlap.flip(tiles, p.id)) },\n"
+        "                        modifier = Modifier.align(Alignment.TopStart).padding(\n"
+        "                            start = editButtonStart(1 + (if (p.cardless) 0 else 1) + (if (onSettings != null && hasSettings(p)) 1 else 0)),\n"
+        "                            top = EDIT_MARGIN,\n"
+        "                        ),\n"
+        "                        size = EDIT_BUTTON,\n"
+        "                        background = c.surfaceHigh,\n"
+        "                        label = stringResource(R.string.dashboard_layer),\n"
+        "                    )\n",
+    ),
+    (
+        DASHBOARD_STRINGS_REL,
+        '    <string name="dashboard_settings">Ajustes del widget</string>',
+        '    <string name="dashboard_settings">Ajustes del widget</string>\n'
+        '    <string name="dashboard_layer">Traer al frente o mandar atrás</string>',
+    ),
+    (
+        DASHBOARD_STRINGS_EN_REL,
+        '    <string name="dashboard_settings">Widget settings</string>',
+        '    <string name="dashboard_settings">Widget settings</string>\n'
+        '    <string name="dashboard_layer">Bring to front or send to back</string>',
+    ),
 ]
 
 
@@ -1011,6 +1371,13 @@ def main() -> int:
     for name in copied:
         shutil.copy2(fiesta_src / name, fiesta_dst / name)
     print(f"apply-fiesta: copiados {len(copied)} arquivos fiesta/: {', '.join(copied)}")
+    # Regras e desenhos que moram dentro de modulos do LiteDash.
+    for folder, package, names in MODULE_FILES:
+        for name in names:
+            src = fiesta_src / folder / name
+            if not src.is_file() or not (litedash / package).is_dir():
+                return fail(f"fiesta/{folder}/{name} ou {package} não encontrado")
+            shutil.copy2(src, litedash / package / name)
 
     # 1b. Pacote do carro (Rocam): os .webp são binários e o push via
     # conector do GitHub só aceita texto, então o pacote viaja em
@@ -1135,17 +1502,19 @@ def main() -> int:
             colors_path.write_text(colors.replace("</resources>", linha + "</resources>"),
                                    encoding="utf-8")
         print(f"apply-fiesta: cor de fundo do ícone adaptativo = {cor}")
-    for rel in (STRINGS_REL, STRINGS_EN_REL):
-        path = litedash / rel
-        if not path.is_file():
-            return fail(f"arquivo não encontrado: {path}")
+    # Todos os textos do APK, de todos os modulos.
+    xmls = sorted(x for base in ("app/src/main", "app/src/github", "feature", "core")
+                  for x in (litedash / base).glob("**/res/values*/*.xml") if "build" not in x.parts)
+    if litedash / STRINGS_REL not in xmls or litedash / STRINGS_EN_REL not in xmls:
+        return fail(f"textos do LiteDash não encontrados: {STRINGS_REL} e {STRINGS_EN_REL}")
+    renamed_files = 0
+    for path in xmls:
         text = path.read_text(encoding="utf-8")
-        renamed = (text.replace("LiteDash Connect", "\x00CONNECT\x00")
-                       .replace("LiteDash", "FiestaStreet-OS")
-                       .replace("\x00CONNECT\x00", "LiteDash Connect"))
+        renamed = STRING_RE.sub(lambda m: m[1] + rename_text(m[2], m[3]) + m[4], text)
         if renamed != text:
             path.write_text(renamed, encoding="utf-8")
-        print(f"apply-fiesta: nome FiestaStreet-OS nas strings de {rel}")
+            renamed_files += 1
+    print(f"apply-fiesta: nome FiestaStreet-OS em {renamed_files} arquivos de texto")
 
     # 2. Liga os pontos pequenos (Home.kt + EXTRA_PATCHES).
     files = {}

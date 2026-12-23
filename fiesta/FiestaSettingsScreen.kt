@@ -169,7 +169,7 @@ fun FiestaSettingsScreen(
             VGap(4.dp)
             FiestaText(
                 "Latitude e longitude da sua casa. Ex.: Catalão é por volta de -18.17, -47.94. " +
-                    "O mapa em tela cheia usa os favoritos do LiteDash; aqui é só para o minimapa.",
+                    "O mapa em tela cheia usa os favoritos do app; aqui é só para o minimapa.",
                 size = 13.sp,
                 color = p.textMuted,
             )
@@ -238,7 +238,7 @@ fun FiestaSettingsScreen(
         }
 
         // Volta ao LiteDash + créditos.
-        FiestaButton("Voltar ao LiteDash (só agora)", onExitToLiteDash, Modifier.fillMaxWidth())
+        FiestaButton("Voltar à tela inicial", onExitToLiteDash, Modifier.fillMaxWidth())
         VGap(10.dp)
         FiestaText(
             "FiestaStreet-OS v1 — base LiteDash 1.11.3 (GPL-3.0, Irving Guerra). " +

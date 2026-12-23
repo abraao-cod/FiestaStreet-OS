@@ -644,7 +644,8 @@ private val FLOOR_LINE = Color(0xFF80878C)
 private val RAIL_POST = Color(0xFF30292B)
 private val PINE_NEAR = Color(0xFF161313)
 private val PINE_MIST = Color(0xFF85595C)
-private val ROUTE = Color(0xFF22E06C)
+/** A mesma cor da linha do minimapa (Ajustes → Fiesta). */
+private val ROUTE: Color get() = FiestaCarLook.neonColor.color
 private val NEON_BLUE = Color(0xFF40BFFF)
 private val NEON_POLE = Color(0xFF1F1729)
 private val SIDE_WALL = Color(0xFF180E21)

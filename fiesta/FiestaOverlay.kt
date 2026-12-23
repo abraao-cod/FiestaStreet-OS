@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.irvingguerra.litedash.BarPosition
 import com.irvingguerra.litedash.Dependencies
+import com.irvingguerra.litedash.feature.dashboard.CardOverlap
 import com.irvingguerra.litedash.rememberLightsNight
 import com.irvingguerra.litedash.rememberObd
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,7 @@ fun FiestaOverlay(d: Dependencies, panelOpen: Boolean) {
 
     LaunchedEffect(Unit) {
         FiestaCarLook.load(context)
+        CardOverlap.enabled = FiestaPrefs(context).cardOverlap
         FiestaAlertMonitor.start(context, d)
         withContext(Dispatchers.IO) { FiestaCarPackage.installIfNeeded(context) }
         if (d.prefs.carModel == null) d.prefs.carModel = FiestaCarPackage.CAR_ID
